@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>BTC 15m Signal Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--muted:#91a0b7;--line:#243044;--green:#32d296;--red:#ff687d;--blue:#72a7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1c3152 0,transparent 42%),var(--bg);color:#eef3fb;font:15px system-ui,-apple-system,sans-serif;padding:22px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
+h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:linear-gradient(145deg,#151f30,#101725);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.wide{grid-column:1/-1}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.price{font-size:clamp(27px,7vw,40px);font-weight:750;margin:7px 0}.direction{font-size:clamp(30px,8vw,44px);font-weight:800;margin:7px 0}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:#f5c76b}.bigsmall{font-size:13px;color:var(--muted)}.meter{height:9px;background:#263246;border-radius:99px;overflow:hidden;margin:12px 0 7px}.meter span{display:block;height:100%;width:50%;background:var(--blue);border-radius:99px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.stat{background:#0d1421;border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:4px}.foot{color:var(--muted);font-size:12px;line-height:1.55;margin-top:18px}.error{color:var(--red)}button{background:#1d3558;color:#fff;border:1px solid #36537c;border-radius:10px;padding:9px 13px;font:inherit}
+@media(max-width:520px){body{padding:16px}.grid{gap:9px}.card{padding:14px}.stats{gap:6px}.stat{padding:9px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="eyebrow">Market research · prediction only</div><div class="pill" id="status">CONNECTING</div></div>
+<h1>BTC 15-Minute Signal Desk</h1><p class="sub">Live Bitcoin market data with a transparent technical signal. No trades, no account connection.</p>
+<section class="grid">
+<div class="card"><div class="label">Bitcoin spot · BTC/USDT</div><div class="price" id="price">—</div><div class="bigsmall" id="change">Loading public market data…</div></div>
+<div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
+<div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
+<div class="card wide"><div class="label">Signal inputs</div><div class="stats">
+<div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
+<div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
+<div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div>
+</div></div>
+</section>
+<p class="foot" id="updated">Waiting for first update…</p>
+<p class="foot">Data source: Binance public market-data endpoint. Refreshes every 5 seconds. This tool does not connect to Kalshi, submit orders, or guarantee outcomes. A directional signal is not a recommendation to trade.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let busy=false,lastPrice=null;
+function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
+function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
+async function update(){if(busy)return;busy=true;try{
+const [ticker,candles]=await Promise.all([
+fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker unavailable');return r.json()}),
+fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=80',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Candle data unavailable');return r.json()})
+]);
+const closes=candles.map(c=>Number(c[4])),p=Number(ticker.lastPrice),e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
+const score=(e9>e21?1:-1)*0.42+(rv>55?0.28:rv<45?-0.28:0)+(mom>0.08?0.30:mom<-.08?-.30:0);
+const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.18?'UP':score<-.18?'DOWN':'WAIT';
+$('price').textContent='$'+p.toLocaleString('en-US',{maximumFractionDigits:2});
+$('change').textContent=(Number(ticker.priceChangePercent)>=0?'+':'')+Number(ticker.priceChangePercent).toFixed(2)+'% over 24h';
+$('signal').textContent=dir;$('signal').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
+$('signalText').textContent=dir==='WAIT'?'Mixed or weak technical readings':dir==='UP'?'Technical readings lean upward':'Technical readings lean downward';
+$('confidence').textContent=conf+' / 100';$('meter').style.width=conf+'%';
+$('confidenceText').textContent='Signal strength score · not a statistical win probability';
+$('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';
+$('status').textContent='LIVE';$('status').style.color='var(--green)';
+$('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · Refresh interval: 5 seconds';
+lastPrice=p;
+}catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').innerHTML='<span class="error">'+err.message+'. Check connection or try again shortly.</span>'}finally{busy=false}}
+update();setInterval(update,5000);
+</script></body></html>
