@@ -14,7 +14,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub,.small,.foot{color:var(
 <div class="card"><div class="label">Bitcoin spot · BTC/USD</div><div class="price" id="price">—</div><div class="small" id="source">Connecting to public market feed…</div></div>
 <div class="card"><div class="label">15-minute signal</div><div class="signal wait" id="signal">WAIT</div><div class="small" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional strength</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="small">Heuristic score, not a calibrated probability.</div></div>
-<div class="card wide"><div class="label">Independent 15-minute round forecast · BTC only</div><div class="signal wait" id="roundBias">WAIT</div><div class="small" id="roundDetail">Waiting for current 15-minute candle…</div><div class="stats"><div class="stat"><span class="label">Round open</span><b id="roundOpen">—</b></div><div class="stat"><span class="label">Model probability</span><b id="roundProb">—</b></div><div class="stat"><span class="label">Time left</span><b id="roundLeft">—</b></div></div><div class="small" id="roundMethod" style="margin-top:12px">Uses Coinbase BTC candles only. Kalshi odds are excluded.</div></div>
+<div class="card wide"><div class="label">Independent 15-minute round forecast · BTC only</div><div class="signal wait" id="roundEntry">WAIT</div><div class="small">LIVE ENTRY SIGNAL · model threshold only</div><div class="signal wait" id="roundBias">WAIT</div><div class="small" id="roundDetail">Waiting for current 15-minute candle…</div><div class="stats"><div class="stat"><span class="label">Round open</span><b id="roundOpen">—</b></div><div class="stat"><span class="label">Model probability</span><b id="roundProb">—</b></div><div class="stat"><span class="label">Time left</span><b id="roundLeft">—</b></div></div><div class="small" id="roundMethod" style="margin-top:12px">Uses Coinbase BTC candles only. Kalshi odds are excluded.</div></div>
 <div class="card wide"><div class="label">Adaptive learning · completed 15-minute rounds</div><div class="stats"><div class="stat"><span class="label">Resolved</span><b id="learnResolved">0</b></div><div class="stat"><span class="label">Correct</span><b id="learnCorrect">—</b></div><div class="stat"><span class="label">Accuracy</span><b id="learnAccuracy">—</b></div></div><div class="small" id="learnStatus" style="margin-top:12px">Predictions and outcomes are stored in this browser. Learning begins as rounds resolve.</div></div>
 <div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="small" id="kalshiTitle">Finding current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="small" id="kalshiQuote">Waiting for public market quotes…</div><div class="stats"><div class="stat"><span class="label">Market lean</span><b id="kalshiLean">—</b></div><div class="stat"><span class="label">Technical model</span><b id="modelLean">—</b></div><div class="stat"><span class="label">Comparison</span><b id="comparison">—</b></div></div></div>
 <div class="card wide"><div class="label">Live 1-minute BTC candles</div><canvas id="chart" width="680" height="220"></canvas><div class="stats"><div class="stat"><span class="label">EMA trend</span><b id="emaTrend">—</b></div><div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div></div></div>
@@ -71,13 +71,16 @@ activeRound=roundId;
 let rec=learned.rounds.find(r=>r.roundId===roundId);
 if(!rec){const p=predictProbability(x);recordRound(roundId,openPrice,x,p);rec=learned.rounds.find(r=>r.roundId===roundId)}
 const p=rec.probability,dir=rec.prediction,now=Date.now(),end=roundId+900000;
+const entry=p>=0.60?'BID UP':p<=0.40?'BID DOWN':'WAIT';
+$('roundEntry').textContent=entry;
+$('roundEntry').className='signal '+(entry==='BID UP'?'up':entry==='BID DOWN'?'down':'wait');
 $('roundBias').textContent=dir;
 $('roundBias').className='signal '+(dir==='UP'?'up':'down');
 $('roundDetail').textContent='Forecast made '+new Date(rec.createdAt).toLocaleTimeString()+' · predicts BTC close versus this round open';
 $('roundOpen').textContent='$'+Number(openPrice).toLocaleString('en-US',{maximumFractionDigits:2});
 $('roundProb').textContent=Math.round(Math.max(p,1-p)*100)+'% '+dir;
 $('roundLeft').textContent=Math.max(0,Math.ceil((end-now)/60000))+' min';
-$('roundMethod').textContent='Independent forecast from Coinbase price/candle features. Kalshi odds do not enter the model. Historical rounds train local weights.';
+$('roundMethod').textContent='BID UP at 60%+ UP probability · BID DOWN at 40% or less · otherwise WAIT. Model estimates are experimental, not calibrated or guaranteed.';
 }
 function ema(a,n){const k=2/(n+1);let v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
