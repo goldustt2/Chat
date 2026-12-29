@@ -185,16 +185,26 @@ function renderAdvanced(bars,closes,livePrice){
 function paint(candles,direction='WAIT',probability=.5){
  const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,p=18,arr=candles.slice(-45);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
- const range=hi-lo||1,step=(w-p*2)/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
+ const range=hi-lo||1,plotRight=w-112,plotWidth=plotRight-p,step=plotWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
- for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(w-p,yy);ctx.stroke()}
+ for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
  arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))});
+ // Reserve a visible future area to the right of the latest candle.
+ ctx.save();ctx.fillStyle='#91a0b7';ctx.font='11px system-ui';ctx.fillText('MODEL',plotRight+9,22);
  if(last&&direction!=='WAIT'){
-  const x0=w-p-step/2,x1=w-p-2,y0=y(last.close),delta=Math.max(range*.08,Math.abs(last.close)*.00035),target=last.close+(direction==='UP'?delta:-delta),y1=y(target);
-  ctx.save();ctx.strokeStyle=direction==='UP'?'#32d296':'#ff687d';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-9,y1-5);ctx.lineTo(x1-9,y1+5);ctx.closePath();ctx.fill();
-  ctx.font='bold 13px system-ui';ctx.fillText(direction+' '+Math.round(probability*100)+'%',Math.max(p,x1-95),Math.max(14,Math.min(h-8,y1-9)));ctx.restore();
+  const x0=plotRight+4,x1=w-p-8,y0=y(last.close);
+  const move=Math.max(range*.16,Math.abs(last.close)*.0008);
+  const target=last.close+(direction==='UP'?move:-move);
+  const y1=Math.max(p+12,Math.min(h-p-12,y(target)));
+  ctx.strokeStyle=direction==='UP'?'#32d296':'#ff687d';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;
+  ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-10,y1-6);ctx.lineTo(x1-10,y1+6);ctx.closePath();ctx.fill();
+  ctx.font='bold 13px system-ui';ctx.fillText(direction,plotRight+8,Math.max(42,Math.min(h-12,y1-12)));
+  ctx.font='11px system-ui';ctx.fillText(Math.round(probability*100)+'%',plotRight+8,Math.max(55,Math.min(h,y1+5)));
+ }else{
+  ctx.fillStyle='#f5c76b';ctx.font='bold 13px system-ui';ctx.fillText('WAIT',plotRight+8,h/2);
  }
+ ctx.restore();
 }
 async function updateSpot(){if(busy)return;busy=true;try{
 const [t,c,c15]=await Promise.all([
