@@ -124,7 +124,9 @@ return out;
 function renderCandleForecast(forecast){
 forecast.forEach((f,i)=>{const el=$('fc'+(i+1)),small=$('fc'+(i+1)+'s');el.textContent=f.bias;el.style.color=f.bias==='UP'?'var(--green)':f.bias==='DOWN'?'var(--red)':'#f5c76b';small.textContent='Strength '+f.strength+'/88';});
 const up=forecast.filter(x=>x.bias==='UP').length,down=forecast.filter(x=>x.bias==='DOWN').length;
-$('forecastNote').textContent=up>down?'Short-term model lean is upward across the projected steps.':down>up?'Short-term model lean is downward across the projected steps.':'Signals are mixed; WAIT for clearer confirmation. Strength scores are heuristic, not win probabilities.';
+const shortNote=up>down?'1–3 minute candle model leans UP.':down>up?'1–3 minute candle model leans DOWN.':'1–3 minute candle signals are mixed; WAIT.';
+const marketNote=Number.isFinite(kalshiMid)?(kalshiMid>=.55?' Kalshi 15-minute market currently leans UP ('+(kalshiMid*100).toFixed(1)+'% YES).':kalshiMid<=.45?' Kalshi 15-minute market currently leans DOWN ('+((1-kalshiMid)*100).toFixed(1)+'% DOWN implied).':' Kalshi 15-minute market is near even.'):' Kalshi 15-minute odds are not currently available.';
+$('forecastNote').textContent=shortNote+marketNote+' These are different horizons; short-term candles do not determine the 15-minute contract result. Strength scores are heuristic, not win probabilities.';
 }
 
 function analyzeCandlePattern(candles){
