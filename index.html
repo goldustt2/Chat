@@ -21,7 +21,39 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub,.small,.foot{color:var(
 </section><p class="foot" id="updated">Waiting for first update…</p>
 <p class="foot">Data: Coinbase public BTC/USD spot candles and Kalshi public market quotes via a read-only relay. Spot refreshes every 5 seconds; Kalshi every 15 seconds. No account connection, orders, or trades. Market quotes are not a forecast.</p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL='https://gbgfjtvfpvusdslbiptp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_U2e1CkwbkF3ksLtdI0tANg_jZbXJdu1';
+let cloud=null,cloudUser=null,cloudReady=false;
+async function initializeCloud(){
+  if(!window.supabase?.createClient) throw Error('Supabase library did not load');
+  cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  let {data,error}=await cloud.auth.getSession(); if(error) throw error;
+  if(!data.session){const signed=await cloud.auth.signInAnonymously();if(signed.error)throw signed.error;data=signed.data}
+  cloudUser=data.session?.user||null;
+  const result=await cloud.from('btc_round_results').select('round_id,prediction,confidence,open_price,close_price,actual_direction,is_correct,features,predicted_at,resolved_at').order('resolved_at',{ascending:true}).limit(500);
+  if(result.error) throw result.error;
+  const remote=result.data||[];
+  for(const row of remote){
+    const id=Number(row.round_id),features=Array.isArray(row.features)?row.features:null;
+    if(!Number.isFinite(id)||!features)continue;
+    if(!learned.rounds.some(r=>r.roundId===id)){
+      learned.rounds.push({roundId:id,openPrice:Number(row.open_price),features,prediction:row.prediction,probability:Number(row.confidence)||0.5,createdAt:row.predicted_at?Date.parse(row.predicted_at):id,outcome:row.actual_direction,closePrice:Number(row.close_price),cloudSaved:true});
+    }
+  }
+  learned.rounds.sort((a,b)=>a.roundId-b.roundId);
+  if(remote.length){learned.weights=[0.35,0.18,0.12];learned.bias=0;for(const rec of learned.rounds){if(rec.outcome!=='UP'&&rec.outcome!=='DOWN')continue;const y=rec.outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err)}}
+  cloudReady=true;saveLearning();renderLearning();
+  $('learnStatus').textContent=remote.length+' completed rounds loaded from Supabase. New results will sync to the cloud.';
+}
+async function saveResolvedRound(rec){
+  if(!cloudReady||!cloudUser||rec.cloudSaved)return;
+  const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:rec.closePrice,actual_direction:rec.outcome,is_correct:rec.prediction===rec.outcome,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:new Date().toISOString()};
+  const {error}=await cloud.from('btc_round_results').insert(payload);
+  if(error){$('learnStatus').textContent='Cloud save failed: '+error.message+' · local backup remains available';return}
+  rec.cloudSaved=true;saveLearning();$('learnStatus').textContent='Completed round saved to Supabase. Cloud learning history is active.';
+}
 const $=id=>document.getElementById(id);
 let busy=false,kalshiBusy=false,kalshiMid=null,modelDirection='WAIT';
 const STORE_KEY='btc15_independent_learning_v1';
@@ -33,7 +65,7 @@ function featuresFor(fast,slow,rv,mom){return [fast>slow?1:fast<slow?-1:0,Math.m
 function predictProbability(x){const rule=0.85*x[0]+0.28*x[1]+0.22*x[2];const learnedPart=learned.weights.reduce((s,w,i)=>s+w*x[i],learned.bias);return sigmoid(rule+learnedPart)}
 function renderLearning(){const done=learned.rounds.filter(x=>x.outcome==='UP'||x.outcome==='DOWN'),correct=done.filter(x=>x.prediction===x.outcome).length;$('learnResolved').textContent=done.length;$('learnCorrect').textContent=done.length?correct+'/'+done.length:'—';$('learnAccuracy').textContent=done.length?(100*correct/done.length).toFixed(1)+'%':'—';$('learnStatus').textContent=done.length+' completed rounds scored locally. '+(done.length<30?'Early learning is experimental; collect more rounds before trusting accuracy.':'Adaptive weights update after each completed round. Accuracy is historical, not a guarantee.')}
 function recordRound(roundId,openPrice,x,p){if(learned.rounds.some(r=>r.roundId===roundId))return;const dir=p>=.5?'UP':'DOWN';learned.rounds.push({roundId,openPrice,features:x,prediction:dir,probability:p,createdAt:Date.now(),outcome:null});if(learned.rounds.length>500)learned.rounds=learned.rounds.slice(-500);saveLearning()}
-function resolveRounds(completedCandles,currentRoundId){let changed=false;for(const rec of learned.rounds){if(rec.outcome||rec.roundId>=currentRoundId)continue;const candle=completedCandles.find(z=>z.time===rec.roundId);if(!candle)continue;const outcome=candle.close>rec.openPrice?'UP':candle.close<rec.openPrice?'DOWN':'FLAT';rec.outcome=outcome;rec.closePrice=candle.close;if(outcome!=='FLAT'){const y=outcome==='UP'?1:0;const p=predictProbability(rec.features);const err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err));}changed=true}if(changed){saveLearning();renderLearning()}}
+function resolveRounds(completedCandles,currentRoundId){let changed=false;for(const rec of learned.rounds){if(rec.outcome||rec.roundId>=currentRoundId)continue;const candle=completedCandles.find(z=>z.time===rec.roundId);if(!candle)continue;const outcome=candle.close>rec.openPrice?'UP':candle.close<rec.openPrice?'DOWN':'FLAT';rec.outcome=outcome;rec.closePrice=candle.close;if(outcome!=='FLAT'){const y=outcome==='UP'?1:0;const p=predictProbability(rec.features);const err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err));}saveResolvedRound(rec);changed=true}if(changed){saveLearning();renderLearning()}}
 function showRoundForecast(roundId,openPrice,x){
 activeRound=roundId;
 let rec=learned.rounds.find(r=>r.roundId===roundId);
@@ -81,5 +113,5 @@ $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(
 $('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN'):'—';
 $('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
 }catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—'}finally{kalshiBusy=false}}
-renderLearning();updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000);setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
+renderLearning();initializeCloud().then(()=>{updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000)}).catch(e=>{$('learnStatus').textContent='Supabase connection failed: '+e.message+' · local browser learning is still available';updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000)});setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
 </script></body></html>
