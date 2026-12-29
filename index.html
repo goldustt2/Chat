@@ -39,7 +39,11 @@ h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.045em;margin
 canvas{width:100%;height:300px;display:block;margin:12px 0 4px}
 .foot{color:#718198;font-size:11px;line-height:1.6;margin-top:18px}
 #status{white-space:nowrap}
-@media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "chart chart" "kalshi kalshi" "engine engine" "learn learn" "reversal reversal" "divergence divergence" "advanced advanced";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:245px}.sub{margin-bottom:17px}}
+/* Clean trading view: keep only the core live signals visible. */
+.grid{grid-template-areas:"spot spot spot signal signal signal strength strength strength strength strength strength" "forecast forecast forecast forecast forecast forecast forecast forecast learn learn learn learn" "chart chart chart chart chart chart chart chart chart chart chart chart" "kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi"}
+.grid>.card:nth-child(6),.grid>.card:nth-child(8),.grid>.card:nth-child(9),.grid>.card:nth-child(10){display:none}
+.history-wrap{display:none}
+@media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "chart chart" "kalshi kalshi" "learn learn";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:245px}.sub{margin-bottom:17px}}
 @media(min-width:761px){.grid>.card:nth-child(5){align-self:stretch}.grid>.card:nth-child(4) .stats{max-width:680px}}
 @media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
 #roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
