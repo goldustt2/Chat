@@ -35,26 +35,35 @@ const $=id=>document.getElementById(id);
 let busy=false,lastPrice=null;
 function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
+async function getMarketData(){
+const providers=[
+async()=>{const [t,c]=await Promise.all([
+fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase ticker HTTP '+r.status);return r.json()}),
+fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase candles HTTP '+r.status);return r.json()})
+]);if(!Array.isArray(c)||c.length<30)throw Error('Coinbase returned too few candles');return {price:Number(t.price),closes:c.slice().reverse().map(x=>Number(x[4])),source:'Coinbase'}},
+async()=>{const [t,c]=await Promise.all([
+fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken ticker HTTP '+r.status);return r.json()}),
+fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken candles HTTP '+r.status);return r.json()})
+]);if(t.error?.length||c.error?.length)throw Error('Kraken API returned an error');const row=Object.values(t.result||{})[0],key=Object.keys(c.result||{}).find(k=>k!=='last'),bars=c.result?.[key];if(!row||!bars||bars.length<30)throw Error('Kraken returned incomplete data');return {price:Number(row.c[0]),closes:bars.map(x=>Number(x[4])),source:'Kraken'}}
+];
+let errors=[];for(const provider of providers){try{return await provider()}catch(e){errors.push(e.message||String(e))}}
+throw Error('Both market feeds failed: '+errors.join(' | '));
+}
 async function update(){if(busy)return;busy=true;try{
-const [ticker,candleResponse]=await Promise.all([
-fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken ticker unavailable');return r.json()}),
-fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken candle data unavailable');return r.json()})
-]);
-if(ticker.error?.length||candleResponse.error?.length)throw Error('Public market-data provider returned an error');
-const tickerRow=Object.values(ticker.result)[0],candleKey=Object.keys(candleResponse.result).find(k=>k!=='last'),candles=candleResponse.result[candleKey];
-const closes=candles.map(c=>Number(c[4])),p=Number(tickerRow.c[0]),e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
+const market=await getMarketData(),closes=market.closes,p=market.price;
+if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
+const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
 const score=(e9>e21?1:-1)*0.42+(rv>55?0.28:rv<45?-0.28:0)+(mom>0.08?0.30:mom<-.08?-.30:0);
 const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.18?'UP':score<-.18?'DOWN':'WAIT';
 $('price').textContent='$'+p.toLocaleString('en-US',{maximumFractionDigits:2});
-$('change').textContent='Live spot price · Kraken public market data';
+$('change').textContent='Live spot price · '+market.source+' public market data';
 $('signal').textContent=dir;$('signal').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
 $('signalText').textContent=dir==='WAIT'?'Mixed or weak technical readings':dir==='UP'?'Technical readings lean upward':'Technical readings lean downward';
 $('confidence').textContent=conf+' / 100';$('meter').style.width=conf+'%';
 $('confidenceText').textContent='Signal strength score · not a statistical win probability';
 $('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';
 $('status').textContent='LIVE';$('status').style.color='var(--green)';
-$('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · Refresh interval: 5 seconds';
-lastPrice=p;
-}catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').innerHTML='<span class="error">'+err.message+'. Check connection or try again shortly.</span>'}finally{busy=false}}
+$('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · '+market.source+' · Refresh every 5 seconds';
+}catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').textContent=(err.message||'Unknown data error')+' · Check network access and refresh.'}finally{busy=false}}
 update();setInterval(update,5000);
 </script></body></html>
