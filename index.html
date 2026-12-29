@@ -217,7 +217,12 @@ fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60
 fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('15m candles HTTP '+r.status);return r.json()})
 ]);
 if(!Array.isArray(c)||c.length<25||!Array.isArray(c15)||c15.length<20)throw Error('Coinbase returned incomplete candle history');
-const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4],volume:+x[5]})),closes=bars.map(x=>x.close),cl15=c15.slice().reverse().map(x=>+x[4]);
+const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4],volume:+x[5]}));
+ // Coinbase candle snapshots may lag within the active minute. Overlay the live ticker
+ // onto the newest candle so sudden intraminute price moves appear immediately.
+ const livePrice=Number(t.price),liveBar=bars.at(-1);
+ if(liveBar&&Number.isFinite(livePrice)){liveBar.high=Math.max(liveBar.high,livePrice);liveBar.low=Math.min(liveBar.low,livePrice);liveBar.close=livePrice;}
+ const closes=bars.map(x=>x.close),cl15=c15.slice().reverse().map(x=>+x[4]);
 const reversalInfo=detectReversal(bars,Number(t.price));renderReversal(reversalInfo);renderAdvanced(bars,closes,Number(t.price));
 const lastMinute=bars.at(-1),previousMinute=bars.at(-2),recentVolumes=bars.slice(-21,-1).map(z=>z.volume).filter(Number.isFinite),averageVolume=recentVolumes.reduce((a,b)=>a+b,0)/(recentVolumes.length||1);
 earlyBtcMovePct=previousMinute&&previousMinute.close?((lastMinute.close/previousMinute.close)-1)*100:0;
