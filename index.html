@@ -36,15 +36,17 @@ let busy=false,lastPrice=null;
 function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
 async function update(){if(busy)return;busy=true;try{
-const [ticker,candles]=await Promise.all([
-fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker unavailable');return r.json()}),
-fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=80',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Candle data unavailable');return r.json()})
+const [ticker,candleResponse]=await Promise.all([
+fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken ticker unavailable');return r.json()}),
+fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken candle data unavailable');return r.json()})
 ]);
-const closes=candles.map(c=>Number(c[4])),p=Number(ticker.lastPrice),e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
+if(ticker.error?.length||candleResponse.error?.length)throw Error('Public market-data provider returned an error');
+const tickerRow=Object.values(ticker.result)[0],candleKey=Object.keys(candleResponse.result).find(k=>k!=='last'),candles=candleResponse.result[candleKey];
+const closes=candles.map(c=>Number(c[4])),p=Number(tickerRow.c[0]),e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
 const score=(e9>e21?1:-1)*0.42+(rv>55?0.28:rv<45?-0.28:0)+(mom>0.08?0.30:mom<-.08?-.30:0);
 const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.18?'UP':score<-.18?'DOWN':'WAIT';
 $('price').textContent='$'+p.toLocaleString('en-US',{maximumFractionDigits:2});
-$('change').textContent=(Number(ticker.priceChangePercent)>=0?'+':'')+Number(ticker.priceChangePercent).toFixed(2)+'% over 24h';
+$('change').textContent='Live spot price · Kraken public market data';
 $('signal').textContent=dir;$('signal').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
 $('signalText').textContent=dir==='WAIT'?'Mixed or weak technical readings':dir==='UP'?'Technical readings lean upward':'Technical readings lean downward';
 $('confidence').textContent=conf+' / 100';$('meter').style.width=conf+'%';
