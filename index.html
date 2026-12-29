@@ -44,14 +44,23 @@ async function initializeCloud(){
   for(const row of remote){
     const id=Number(row.round_id),features=Array.isArray(row.features)?row.features:null;
     if(!Number.isFinite(id)||!features)continue;
-    if(!learned.rounds.some(r=>r.roundId===id)){
+    const existing=learned.rounds.find(r=>r.roundId===id);
+    if(existing){
+      existing.cloudSaved=true;
+      if(row.actual_direction==='UP'||row.actual_direction==='DOWN'||row.actual_direction==='FLAT'){
+        existing.outcome=row.actual_direction;
+        existing.closePrice=Number(row.close_price);
+      }
+    }else{
       learned.rounds.push({roundId:id,openPrice:Number(row.open_price),features,prediction:row.prediction,probability:Number(row.confidence)||0.5,createdAt:row.predicted_at?Date.parse(row.predicted_at):id,outcome:row.actual_direction,closePrice:Number(row.close_price),cloudSaved:true});
     }
   }
   learned.rounds.sort((a,b)=>a.roundId-b.roundId);
   if(remote.length){learned.weights=[0.35,0.18,0.12];learned.bias=0;for(const rec of learned.rounds){if(rec.outcome!=='UP'&&rec.outcome!=='DOWN')continue;const y=rec.outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err))}}
   cloudReady=true;saveLearning();renderLearning();
-  $('learnStatus').textContent=remote.length+' completed rounds loaded from Supabase. New results will sync to the cloud.';
+  // Backfill every locally retained round, including rounds resolved while cloud auth was starting.
+  for(const rec of learned.rounds){await syncRoundToCloud(rec)}
+  $('learnStatus').textContent=remote.length+' cloud rounds loaded. Local history is being synchronized.';
   await updateCloudEngineResults();
 }
 
@@ -84,13 +93,16 @@ async function updateCloudEngineResults(){
   }
 }
 
-async function saveResolvedRound(rec){
-  if(!cloudReady||!cloudUser||rec.cloudSaved)return;
-  const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:rec.closePrice,actual_direction:rec.outcome,is_correct:rec.prediction===rec.outcome,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:new Date().toISOString()};
-  const {error}=await cloud.from('btc_round_results').insert(payload);
-  if(error){$('learnStatus').textContent='Cloud save failed: '+error.message+' · local backup remains available';return}
-  rec.cloudSaved=true;saveLearning();$('learnStatus').textContent='Completed round saved to Supabase. Cloud learning history is active.';
+async function syncRoundToCloud(rec){
+  if(!cloudReady||!cloudUser||!rec)return;
+  const resolved=rec.outcome==='UP'||rec.outcome==='DOWN'||rec.outcome==='FLAT';
+  const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:resolved?rec.closePrice:null,actual_direction:resolved?rec.outcome:null,is_correct:resolved?rec.prediction===rec.outcome:null,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:resolved?(rec.resolvedAt?new Date(rec.resolvedAt).toISOString():new Date().toISOString()):null};
+  const {error}=await cloud.from('btc_round_results').upsert(payload,{onConflict:'round_id'});
+  if(error){$('learnStatus').textContent='Cloud sync pending: '+error.message+' · will retry on the next update';return}
+  rec.cloudSaved=true;saveLearning();
+  $('learnStatus').textContent=resolved?'Completed round saved to cloud history.':'Current round prediction backed up to cloud.';
 }
+async function saveResolvedRound(rec){return syncRoundToCloud(rec)}
 const $=id=>document.getElementById(id);
 let busy=false,kalshiBusy=false,kalshiMid=null,modelDirection='WAIT';
 let previousKalshiMid=null,earlyBtcMovePct=null,earlyVolumeRatio=null,earlyKalshiChangePp=null;
@@ -102,7 +114,7 @@ function sigmoid(x){return 1/(1+Math.exp(-Math.max(-8,Math.min(8,x))))}
 function featuresFor(fast,slow,rv,mom){return [fast>slow?1:fast<slow?-1:0,Math.max(-1.5,Math.min(1.5,(rv-50)/18)),Math.max(-1.5,Math.min(1.5,mom/0.25))]}
 function predictProbability(x){const rule=0.85*x[0]+0.28*x[1]+0.22*x[2];const learnedPart=learned.weights.reduce((s,w,i)=>s+w*x[i],learned.bias);return sigmoid(rule+learnedPart)}
 function renderLearning(){const done=learned.rounds.filter(x=>x.outcome==='UP'||x.outcome==='DOWN'),correct=done.filter(x=>x.prediction===x.outcome).length;$('learnResolved').textContent=done.length;$('learnCorrect').textContent=done.length?correct+'/'+done.length:'—';$('learnAccuracy').textContent=done.length?(100*correct/done.length).toFixed(1)+'%':'—';$('learnStatus').textContent=done.length+' completed rounds scored locally. '+(done.length<30?'Early learning is experimental; collect more rounds before trusting accuracy.':'Adaptive weights update after each completed round. Accuracy is historical, not a guarantee.')}
-function recordRound(roundId,openPrice,x,p){if(learned.rounds.some(r=>r.roundId===roundId))return;const dir=p>=.5?'UP':'DOWN';learned.rounds.push({roundId,openPrice,features:x,prediction:dir,probability:p,createdAt:Date.now(),outcome:null});if(learned.rounds.length>500)learned.rounds=learned.rounds.slice(-500);saveLearning()}
+function recordRound(roundId,openPrice,x,p){if(learned.rounds.some(r=>r.roundId===roundId))return;const dir=p>=.5?'UP':'DOWN';const rec={roundId,openPrice,features:x,prediction:dir,probability:p,createdAt:Date.now(),outcome:null};learned.rounds.push(rec);if(learned.rounds.length>500)learned.rounds=learned.rounds.slice(-500);saveLearning();if(cloudReady)syncRoundToCloud(rec)}
 function resolveRounds(completedCandles,currentRoundId,minuteCandles=[]){let changed=false;for(const rec of learned.rounds){if(rec.outcome)continue;const end=rec.roundId+900000;if(Date.now()<end)continue;let candle=completedCandles.find(z=>z.time===rec.roundId);if(!candle){const finalMinute=minuteCandles.find(z=>z.time===end-60000);if(finalMinute)candle=finalMinute}if(!candle)continue;const outcome=candle.close>rec.openPrice?'UP':candle.close<rec.openPrice?'DOWN':'FLAT';rec.outcome=outcome;rec.closePrice=candle.close;rec.resolvedAt=Date.now();if(outcome!=='FLAT'){const y=outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err));}saveResolvedRound(rec);changed=true}if(changed){saveLearning();renderLearning()}}
 function showRoundForecast(roundId,openPrice,x){
 activeRound=roundId;
