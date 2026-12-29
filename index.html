@@ -22,6 +22,11 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
 <div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="foot" id="kalshiTicker"></div></div>
+<div class="card wide"><div class="label">Prediction accuracy · local history</div><div class="stats">
+<div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
+<div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
+<div class="stat"><span class="label">Win rate</span><b id="accRate">—</b></div>
+</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div></div>
 <div class="card wide"><div class="label">Signal inputs</div><div class="stats">
 <div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
 <div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
@@ -33,7 +38,34 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null,kalshiBusy=false;
+let busy=false,lastPrice=null,kalshiBusy=false;\nconst ACC_KEY='btc15m_accuracy_v1';
+function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
+function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
+function renderAccuracy(){
+const data=readAccuracy(),done=data.history||[],correct=done.filter(x=>x.correct).length;
+$('accResolved').textContent=String(done.length);
+$('accCorrect').textContent=done.length?correct+' / '+done.length:'—';
+$('accRate').textContent=done.length?(100*correct/done.length).toFixed(1)+'%':'—';
+$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+'. Results stay in this browser. '+(done.length?'Last '+Math.min(done.length,20)+' resolved markets counted.':'No resolved predictions yet.'):'Predictions are saved once per contract. Accuracy is measured against BTC spot-price direction from the first observed quote to the first quote after contract close; it is not Kalshi settlement verification.';
+}
+function trackMarket(m){
+if(!lastPrice||!Number.isFinite(lastPrice))return;
+const data=readAccuracy(),now=Date.now(),close=Date.parse(m.close_time);
+if(data.pending&&data.pending.ticker!==m.ticker&&now>=data.pending.closeTime){
+const p=data.pending,actual=lastPrice>p.startPrice?'UP':lastPrice<p.startPrice?'DOWN':'FLAT';
+data.history=data.history||[];
+data.history.push({ticker:p.ticker,signal:p.signal,actual,correct:p.signal===actual,entry:p.startPrice,exit:lastPrice,closedAt:now});
+data.history=data.history.slice(-100);data.pending=null;
+}
+if(!data.pending&&close>now){
+const signal=$('signal').textContent;
+if(signal==='UP'||signal==='DOWN'){
+data.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,recordedAt:now};
+}
+}
+saveAccuracy(data);renderAccuracy();
+}
+
 function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
 async function getMarketData(){
@@ -68,7 +100,7 @@ $('kalshiTitle').textContent=m.title||'BTC 15-minute market';
 $('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
 $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
 $('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
-$('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';
+$('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';\ntrackMarket(m);
 }catch(err){
 $('kalshiTitle').textContent='Kalshi market data unavailable';
 $('kalshiProb').textContent='—';
@@ -93,5 +125,5 @@ $('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textConte
 $('status').textContent='LIVE';$('status').style.color='var(--green)';
 $('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · '+market.source+' · Refresh every 5 seconds';
 }catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').textContent=(err.message||'Unknown data error')+' · Check network access and refresh.'}finally{busy=false}}
-update();setInterval(update,5000);updateKalshi();setInterval(updateKalshi,15000);
+renderAccuracy();update();setInterval(update,5000);updateKalshi();setInterval(updateKalshi,15000);
 </script></body></html>
