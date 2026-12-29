@@ -28,7 +28,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
 <div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
 <div class="stat"><span class="label">Win rate</span><b id="accRate">—</b></div>
-</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div></div>
+</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 50</span><b id="acc50">—</b><small id="acc50n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div></div></div>
 <div class="card wide"><div class="label">Signal inputs</div><div class="stats">
 <div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
 <div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
@@ -45,28 +45,36 @@ const ACC_KEY='btc15m_accuracy_v1';
 function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
 function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
 function renderAccuracy(){
-const data=readAccuracy(),done=data.history||[],correct=done.filter(x=>x.correct).length;
+const data=readAccuracy(),done=data.history||[],decisive=done.filter(x=>x.actual==='UP'||x.actual==='DOWN'),correct=decisive.filter(x=>x.correct).length,pushes=done.filter(x=>x.actual==='FLAT').length;
 $('accResolved').textContent=String(done.length);
-$('accCorrect').textContent=done.length?correct+' / '+done.length:'—';
-$('accRate').textContent=done.length?(100*correct/done.length).toFixed(1)+'%':'—';
-$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+'. Results stay in this browser. '+(done.length?'Last '+Math.min(done.length,20)+' resolved markets counted.':'No resolved predictions yet.'):'Predictions are saved once per contract. Accuracy is measured against BTC spot-price direction from the first observed quote to the first quote after contract close; it is not Kalshi settlement verification.';
+$('accCorrect').textContent=decisive.length?correct+' / '+decisive.length:'—';
+$('accRate').textContent=decisive.length?(100*correct/decisive.length).toFixed(1)+'%':'—';
+[50,100,500].forEach(n=>{const sample=done.slice(-n).filter(x=>x.actual==='UP'||x.actual==='DOWN'),wins=sample.filter(x=>x.correct).length;$('acc'+n).textContent=sample.length?(100*wins/sample.length).toFixed(1)+'%':'—';$('acc'+n+'n').textContent=sample.length+' directional / '+Math.min(done.length,n)+' logged';});
+$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+' · closes '+new Date(data.pending.closeTime).toLocaleTimeString()+'. Stored on this device. '+(pushes?pushes+' flat outcomes excluded from win rate.':''):'Predictions are saved once per contract. Outcomes compare BTC spot price at first capture with the first quote after contract close; flat outcomes are excluded from win rate. This is not official Kalshi settlement verification.';
+}
+function resolveExpiredPrediction(price,now=Date.now()){
+if(!Number.isFinite(price))return;
+const data=readAccuracy(),p=data.pending;
+if(!p||now<p.closeTime)return;
+const changePct=(price/p.startPrice-1)*100,actual=changePct>0.01?'UP':changePct< -0.01?'DOWN':'FLAT';
+data.history=data.history||[];
+data.history.push({ticker:p.ticker,signal:p.signal,actual,correct:p.signal===actual&&actual!=='FLAT',entry:p.startPrice,exit:price,changePct,closedAt:now,source:'BTC spot proxy'});
+data.history=data.history.slice(-500);data.pending=null;
+saveAccuracy(data);renderAccuracy();
 }
 function trackMarket(m){
 if(!lastPrice||!Number.isFinite(lastPrice))return;
 const data=readAccuracy(),now=Date.now(),close=Date.parse(m.close_time);
-if(data.pending&&data.pending.ticker!==m.ticker&&now>=data.pending.closeTime){
-const p=data.pending,actual=lastPrice>p.startPrice?'UP':lastPrice<p.startPrice?'DOWN':'FLAT';
-data.history=data.history||[];
-data.history.push({ticker:p.ticker,signal:p.signal,actual,correct:p.signal===actual,entry:p.startPrice,exit:lastPrice,closedAt:now});
-data.history=data.history.slice(-100);data.pending=null;
-}
-if(!data.pending&&close>now){
+resolveExpiredPrediction(lastPrice,now);
+const refreshed=readAccuracy();
+if(!refreshed.pending&&close>now){
 const signal=$('signal').textContent;
 if(signal==='UP'||signal==='DOWN'){
-data.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,recordedAt:now};
+refreshed.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,recordedAt:now};
+saveAccuracy(refreshed);
 }
 }
-saveAccuracy(data);renderAccuracy();
+renderAccuracy();
 }
 
 function drawCandles(candles){
@@ -145,6 +153,7 @@ $('kalshiTicker').textContent='Cloudflare relay · read-only';
 async function update(){if(busy)return;busy=true;try{
 const market=await getMarketData(),closes=market.closes,p=market.price;
 lastPrice=p;
+resolveExpiredPrediction(p);
 drawCandles(market.candles);analyzeCandlePattern(market.candles);
 if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
 const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
