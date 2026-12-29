@@ -30,6 +30,8 @@ let cloud=null,cloudUser=null,cloudReady=false;
 async function initializeCloud(){
   if(!window.supabase?.createClient) throw Error('Supabase library did not load');
   cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  // Load the independent Cloudflare engine table before legacy user-history auth.
+  await updateCloudEngineResults();
   let {data,error}=await cloud.auth.getSession(); if(error) throw error;
   if(!data.session){const signed=await cloud.auth.signInAnonymously();if(signed.error)throw signed.error;data=signed.data}
   cloudUser=data.session?.user||null;
