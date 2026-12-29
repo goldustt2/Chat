@@ -29,7 +29,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </div></div>
 </section>
 <p class="foot" id="updated">Waiting for first update…</p>
-<p class="foot">Data sources: Coinbase/Kraken spot data and Kalshi public market data. Kalshi market quotes refresh every 15 seconds; spot indicators refresh every 5 seconds. Read-only: no account connection, orders, or trades. Market-implied probability is the YES quote midpoint, not a forecast. Technical signal strength is not a calibrated probability.</p>
+<p class="foot">Data sources: Coinbase/Kraken spot data and Kalshi public market data. Build 9. Kalshi market quotes refresh every 15 seconds; spot indicators refresh every 5 seconds. Read-only: no account connection, orders, or trades. Market-implied probability is the YES quote midpoint, not a forecast. Technical signal strength is not a calibrated probability.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -53,19 +53,19 @@ throw Error('Both market feeds failed: '+errors.join(' | '));
 async function updateKalshi(){
 if(kalshiBusy)return;kalshiBusy=true;
 try{
-const bases=['https://external-api-read.kalshi.com/trade-api/v2','https://api.elections.kalshi.com/trade-api/v2'];
+const bases=['https://external-api.kalshi.com/trade-api/v2','https://api.elections.kalshi.com/trade-api/v2'];
 let data=null,errors=[];
 for(const base of bases){
 try{
 const response=await fetch(base+'/markets?series_ticker=KXBTC15M&status=open&limit=100',{cache:'no-store',mode:'cors'});
-if(!response.ok)throw Error('HTTP '+response.status+' from '+new URL(base).hostname);
+if(!response.ok)throw Error(new URL(base).hostname+' returned HTTP '+response.status);
 data=await response.json();break;
 }catch(e){errors.push(e.message||String(e))}
 }
-if(!data)throw Error(errors.join(' | ')||'Could not reach Kalshi public API');
+if(!data)throw Error('Both Kalshi public endpoints failed: '+errors.join(' | '));
 const now=Date.now();
 const markets=(data.markets||[]).filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
-if(!markets.length)throw Error('Kalshi returned zero open markets for KXBTC15M. Series may be inactive or ticker changed.');
+if(!markets.length)throw Error('Kalshi API responded, but returned zero open KXBTC15M markets');
 const m=markets[0];
 const bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN));
 const ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));
@@ -74,13 +74,13 @@ $('kalshiTitle').textContent=m.title||'BTC 15-minute market';
 $('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
 $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
 $('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
-$('kalshiTicker').textContent='Market: '+m.ticker+' · Public Kalshi data';
+$('kalshiTicker').textContent='Market: '+m.ticker+' · Build 9 · Public Kalshi data';
 }catch(err){
 $('kalshiTitle').textContent='Kalshi market data unavailable';
 $('kalshiProb').textContent='—';
-$('kalshiQuote').textContent=(err.message||'Unknown error')+' · retrying in 15 seconds';
+$('kalshiQuote').textContent=(err.message||'Unknown Kalshi error')+' · retrying every 15 seconds';
 $('kalshiClose').textContent='';
-$('kalshiTicker').textContent='Read-only public feed · no account key used';
+$('kalshiTicker').textContent='Build 9 · Read-only public feed · No API key';
 }finally{kalshiBusy=false}
 }
 async function update(){if(busy)return;busy=true;try{
