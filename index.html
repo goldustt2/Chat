@@ -21,6 +21,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="card"><div class="label">Bitcoin spot · BTC/USDT</div><div class="price" id="price">—</div><div class="bigsmall" id="change">Loading public market data…</div></div>
 <div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
+<div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="foot" id="kalshiTicker"></div></div>
 <div class="card wide"><div class="label">Signal inputs</div><div class="stats">
 <div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
 <div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
@@ -28,11 +29,11 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </div></div>
 </section>
 <p class="foot" id="updated">Waiting for first update…</p>
-<p class="foot">Data source: Coinbase public market data, with Kraken fallback. Refreshes every 5 seconds. This tool does not connect to Kalshi, submit orders, or guarantee outcomes. A directional signal is not a recommendation to trade.</p>
+<p class="foot">Data sources: Coinbase/Kraken spot data and Kalshi public market data. Kalshi market quotes refresh every 15 seconds; spot indicators refresh every 5 seconds. Read-only: no account connection, orders, or trades. Market-implied probability is the YES quote midpoint, not a forecast. Technical signal strength is not a calibrated probability.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null;
+let busy=false,lastPrice=null,kalshiBusy=false;
 function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
 async function getMarketData(){
@@ -48,6 +49,32 @@ fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-s
 ];
 let errors=[];for(const provider of providers){try{return await provider()}catch(e){errors.push(e.message||String(e))}}
 throw Error('Both market feeds failed: '+errors.join(' | '));
+}
+async function updateKalshi(){
+if(kalshiBusy)return;kalshiBusy=true;
+try{
+const url='https://external-api-read.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=100';
+const response=await fetch(url,{cache:'no-store'});
+if(!response.ok)throw Error('Kalshi market list HTTP '+response.status);
+const data=await response.json(),now=Date.now();
+const markets=(data.markets||[]).filter(m=>m.status==='active'||m.status==='open').filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
+if(!markets.length)throw Error('No currently open KXBTC15M market returned by Kalshi');
+const m=markets[0];
+const bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN));
+const ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));
+const mid=Number.isFinite(bid)&&Number.isFinite(ask)?(bid+ask)/2:Number.isFinite(ask)?ask:Number.isFinite(bid)?bid:NaN;
+$('kalshiTitle').textContent=m.title||'BTC price up in next 15 mins?';
+$('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
+$('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
+$('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
+$('kalshiTicker').textContent='Market: '+m.ticker+' · Public Kalshi data';
+}catch(err){
+$('kalshiTitle').textContent='Kalshi market data unavailable';
+$('kalshiProb').textContent='—';
+$('kalshiQuote').textContent=(err.message||'Could not load market')+' · retrying automatically';
+$('kalshiClose').textContent='';
+$('kalshiTicker').textContent='Series: KXBTC15M';
+}finally{kalshiBusy=false}
 }
 async function update(){if(busy)return;busy=true;try{
 const market=await getMarketData(),closes=market.closes,p=market.price;
@@ -65,5 +92,5 @@ $('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textConte
 $('status').textContent='LIVE';$('status').style.color='var(--green)';
 $('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · '+market.source+' · Refresh every 5 seconds';
 }catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').textContent=(err.message||'Unknown data error')+' · Check network access and refresh.'}finally{busy=false}}
-update();setInterval(update,5000);
+update();setInterval(update,5000);updateKalshi();setInterval(updateKalshi,15000);
 </script></body></html>
