@@ -212,7 +212,7 @@ const e5fast=ema(c5.slice(-40),9),e5slow=ema(c5.slice(-60),21),e15fast=ema(c15.s
 const trend5=e5fast>e5slow?'UP':e5fast<e5slow?'DOWN':'WAIT',trend15=e15fast>e15slow?'UP':e15fast<e15slow?'DOWN':'WAIT';
 const candleBias=$('candleBias').textContent,patternStrength=$('candleStrength').textContent;
 const candleWeight=patternStrength==='Moderate'?0.25:patternStrength==='Low'?0.10:0;
-const features=[candleBias==='UP'?1:candleBias==='DOWN'?-1:0,trend5==='UP'?1:trend5==='DOWN'?-1:0,trend15==='UP'?1:trend15==='DOWN'?-1:0,r15>55?1:r15<45?-1:0,m15>0.08?1:m15<-.08?-1:0];currentFeatures=features;const weights=getModelWeights();const score=features.reduce((sum,v,i)=>sum+v*weights[i],0);
+const features=[candleBias==='UP'?candleWeight/0.25:candleBias==='DOWN'?-candleWeight/0.25:0,trend5==='UP'?1:trend5==='DOWN'?-1:0,trend15==='UP'?1:trend15==='DOWN'?-1:0,r15>55?1:r15<45?-1:0,m15>0.08?1:m15<-.08?-1:0];currentFeatures=features;const weights=getModelWeights();const score=features.reduce((sum,v,i)=>sum+v*weights[i],0);
 const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.20?'UP':score<-.20?'DOWN':'WAIT';
 const agree=[candleBias,trend5,trend15].filter(x=>x===dir).length;
 const forecast=buildCandleForecast(market.candles,closes,score,trend5,trend15,r15,m15);drawCandles(market.candles,forecast);renderCandleForecast(forecast);
