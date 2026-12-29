@@ -1,240 +1,55 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090d16">
-<title>BTC 15m Signal Desk</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d16"><title>BTC 15m Signal Desk</title>
 <style>
 :root{color-scheme:dark;--bg:#090d16;--panel:#111827;--muted:#91a0b7;--line:#243044;--green:#32d296;--red:#ff687d;--blue:#72a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1c3152 0,transparent 42%),var(--bg);color:#eef3fb;font:15px system-ui,-apple-system,sans-serif;padding:22px}
-main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
-h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);margin:0 0 22px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:linear-gradient(145deg,#151f30,#101725);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.wide{grid-column:1/-1}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.price{font-size:clamp(27px,7vw,40px);font-weight:750;margin:7px 0}.direction{font-size:clamp(30px,8vw,44px);font-weight:800;margin:7px 0}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:#f5c76b}.bigsmall{font-size:13px;color:var(--muted)}.meter{height:9px;background:#263246;border-radius:99px;overflow:hidden;margin:12px 0 7px}.meter span{display:block;height:100%;width:50%;background:var(--blue);border-radius:99px}.candle-wrap{width:100%;overflow:hidden;margin-top:12px}.candle-chart{display:block;width:100%;height:220px;background:#0b1320;border:1px solid var(--line);border-radius:12px}.candle-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:var(--muted);font-size:12px}.candle-legend span{display:inline-flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.stat{background:#0d1421;border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:4px}.foot{color:var(--muted);font-size:12px;line-height:1.55;margin-top:18px}.error{color:var(--red)}button{background:#1d3558;color:#fff;border:1px solid #36537c;border-radius:10px;padding:9px 13px;font:inherit}
-@media(max-width:520px){body{padding:16px}.grid{gap:9px}.card{padding:14px}.stats{gap:6px}.stat{padding:9px}}
-</style>
-</head>
-<body><main>
-<div class="top"><div class="eyebrow">Market research · prediction only</div><div class="pill" id="status">CONNECTING</div></div>
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.eyebrow,.label{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
+h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub,.small,.foot{color:var(--muted)}.sub{margin:0 0 22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0}.wide{grid-column:1/-1}.price{font-size:30px;font-weight:700;margin:14px 0}.signal{font-size:36px;font-weight:800;margin:12px 0}.up{color:var(--green)}.down{color:var(--red)}.wait{color:#f5c76b}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}.stat{background:#0b1322;border-radius:14px;padding:12px;min-width:0}.stat b{display:block;font-size:20px;margin:8px 0;overflow-wrap:anywhere}.meter{height:9px;background:#263449;border-radius:99px;overflow:hidden;margin:14px 0}.meter span{display:block;height:100%;width:0;background:var(--blue)}.foot{font-size:12px;line-height:1.5;margin-top:16px}canvas{width:100%;height:220px;display:block}.small{line-height:1.5}@media(max-width:520px){body{padding:16px}.grid{gap:9px}.card{padding:14px}.stats{gap:6px}.stat{padding:9px}}
+</style></head><body><main>
+<div class="top"><div class="eyebrow">Market research · prediction only</div><div class="pill" id="status">STARTING</div></div>
 <h1>BTC 15-Minute Signal Desk</h1><p class="sub">Live Bitcoin market data with a transparent technical signal. No trades, no account connection.</p>
 <section class="grid">
-<div class="card"><div class="label">Bitcoin spot · BTC/USDT</div><div class="price" id="price">—</div><div class="bigsmall" id="change">Loading public market data…</div></div>
-<div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
-<div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
-<div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Kalshi market lean</span><b id="kalshiLean">—</b><small class="label" id="kalshiLeanProb">Waiting for quote</small></div><div class="stat"><span class="label">Technical model</span><b id="kalshiModel">—</b><small class="label">Spot indicators</small></div><div class="stat"><span class="label">Comparison</span><b id="kalshiCompare">—</b><small class="label" id="kalshiCompareNote">Waiting for both signals</small></div></div><div class="bigsmall" id="kalshiTicker"></div></div>
-<div class="card wide"><div class="label">15-minute round forecast · independent BTC model</div><div class="bigsmall" id="roundStatus">Waiting for the next round to open. Opening forecasts are locked in the first 60 seconds.</div><div class="stats"><div class="stat"><span class="label">Opening BTC reference</span><b id="roundOpenPrice">—</b></div><div class="stat"><span class="label">Opening prediction</span><b id="roundOpenBias">—</b><small class="label" id="roundOpenConfidence">Locked at round start</small></div><div class="stat"><span class="label">Projected BTC at close</span><b id="roundTargetPrice">—</b><small class="label" id="roundTargetDelta">Model estimate</small></div></div><div class="stats"><div class="stat"><span class="label">Live revised bias</span><b id="roundLiveBias">—</b></div><div class="stat"><span class="label">Time remaining</span><b id="roundRemaining">—</b></div><div class="stat"><span class="label">Round elapsed</span><b id="roundElapsed">—</b></div></div><div class="bigsmall" id="roundMethod" style="margin-top:12px">Forecast uses BTC spot candles and technical features only. Kalshi odds are not model inputs.</div></div><div class="card wide"><div class="label">Live candlestick chart · 1-minute BTC</div><div class="candle-wrap"><canvas id="candleChart" class="candle-chart" width="680" height="240" aria-label="Live one-minute Bitcoin candles with three projected candles"></canvas></div><div class="candle-legend"><span><i class="dot" style="background:#32d296"></i>Live bullish</span><span><i class="dot" style="background:#ff687d"></i>Live bearish</span><span><i class="dot" style="background:#8ba8ff"></i>Projected candle</span></div><div class="stats"><div class="stat"><span class="label">Pattern detected</span><b id="candlePattern">—</b></div><div class="stat"><span class="label">Next candle bias</span><b id="candleBias">—</b></div><div class="stat"><span class="label">Pattern strength</span><b id="candleStrength">—</b></div></div><div class="bigsmall" id="candleNote" style="margin-top:12px">Live candles refresh every 5 seconds. Projected candles are estimates, not actual market data.</div></div><div class="card wide"><div class="label">Upcoming candle forecast · 1-minute steps</div><div class="stats"><div class="stat"><span class="label">Next 1m</span><b id="fc1">WAIT</b><small class="label" id="fc1s">Waiting for data</small></div><div class="stat"><span class="label">Next 2m</span><b id="fc2">WAIT</b><small class="label" id="fc2s">Waiting for data</small></div><div class="stat"><span class="label">Next 3m</span><b id="fc3">WAIT</b><small class="label" id="fc3s">Waiting for data</small></div></div><div class="bigsmall" id="forecastNote" style="margin-top:12px">Forecasts update with each live market refresh. Scores are heuristic directional strength, not calibrated probabilities.</div></div>
-<div class="card wide"><div class="label">Multi-timeframe confirmation</div><div class="stats"><div class="stat"><span class="label">1m candle</span><b id="mtf1m">—</b></div><div class="stat"><span class="label">5m trend</span><b id="mtf5m">—</b></div><div class="stat"><span class="label">15m trend</span><b id="mtf15m">—</b></div></div><div class="stats"><div class="stat"><span class="label">15m RSI</span><b id="mtfRsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="mtfMomentum">—</b></div><div class="stat"><span class="label">Agreement</span><b id="mtfAgreement">—</b></div></div><div class="direction neutral" id="mtfConsensus" style="font-size:30px;margin-top:14px">WAIT</div><div class="bigsmall" id="mtfExplanation">Waiting for 1m, 5m and 15m confirmation.</div></div>
-<div class="card wide"><div class="label">Prediction accuracy · local history</div><div class="stats">
-<div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
-<div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
-<div class="stat"><span class="label">Win rate</span><b id="accRate">—</b></div>
-</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Adaptive learning</span><b id="learnCount">0</b><small class="label">Trained outcomes</small></div><div class="stat"><span class="label">Learning status</span><b id="learnStatus">Collecting</b><small class="label" id="learnNote">Needs new resolved predictions</small></div><div class="stat"><span class="label">Model version</span><b>Online v1</b><small class="label">Browser-local</small></div></div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Adaptive accuracy</span><b id="adaptiveRate">—</b><small class="label" id="adaptiveN">0 evaluated</small></div><div class="stat"><span class="label">Fixed baseline</span><b id="baselineRate">—</b><small class="label" id="baselineN">0 evaluated</small></div><div class="stat"><span class="label">Comparison</span><b id="modelEdge">—</b><small class="label">Same unseen outcomes</small></div></div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 1,000</span><b id="acc1000">—</b><small id="acc1000n" class="label">0 resolved</small></div></div></div>
-<div class="card wide"><div class="label">Signal inputs</div><div class="stats">
-<div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
-<div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
-<div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div>
-</div></div>
-</section>
-<p class="foot" id="updated">Waiting for first update…</p>
-<p class="foot">Data sources: Coinbase/Kraken spot data and Kalshi public market data via Cloudflare relay. Kalshi market quotes refresh every 15 seconds; spot indicators refresh every 5 seconds. Read-only: no account connection, orders, or trades. Market-implied probability is the YES quote midpoint, not a forecast. Technical signal strength is not a calibrated probability.</p>
+<div class="card"><div class="label">Bitcoin spot · BTC/USD</div><div class="price" id="price">—</div><div class="small" id="source">Connecting to public market feed…</div></div>
+<div class="card"><div class="label">15-minute signal</div><div class="signal wait" id="signal">WAIT</div><div class="small" id="signalText">Collecting candle data</div></div>
+<div class="card wide"><div class="label">Estimated directional strength</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="small">Heuristic score, not a calibrated probability.</div></div>
+<div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="small" id="kalshiTitle">Finding current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="small" id="kalshiQuote">Waiting for public market quotes…</div><div class="stats"><div class="stat"><span class="label">Market lean</span><b id="kalshiLean">—</b></div><div class="stat"><span class="label">Technical model</span><b id="modelLean">—</b></div><div class="stat"><span class="label">Comparison</span><b id="comparison">—</b></div></div></div>
+<div class="card wide"><div class="label">Live 1-minute BTC candles</div><canvas id="chart" width="680" height="220"></canvas><div class="stats"><div class="stat"><span class="label">EMA trend</span><b id="emaTrend">—</b></div><div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div></div></div>
+</section><p class="foot" id="updated">Waiting for first update…</p>
+<p class="foot">Data: Coinbase public BTC/USD spot candles and Kalshi public market quotes via a read-only relay. Spot refreshes every 5 seconds; Kalshi every 15 seconds. No account connection, orders, or trades. Market quotes are not a forecast.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null,kalshiBusy=false,kalshiMid=null,kalshiLast=null,currentFeatures=null,lastMarketCandles=[],lastScore=0,activeRound=null;
-const ACC_KEY='btc15m_accuracy_v1';
-function updateKalshiComparison(){
-const model=$('signal').textContent,mid=kalshiMid;
-$('kalshiModel').textContent=model==='UP'||model==='DOWN'?model:'WAIT';
-if(!Number.isFinite(mid))return;
-const lean=mid>=.55?'UP':mid<=.45?'DOWN':'MIXED';
-const leanProb=(lean==='UP'?mid:lean==='DOWN'?1-mid:Math.max(mid,1-mid))*100;
-$('kalshiLean').textContent=lean;$('kalshiLean').style.color=lean==='UP'?'var(--green)':lean==='DOWN'?'var(--red)':'#f5c76b';
-$('kalshiLeanProb').textContent=lean==='MIXED'?'No clear market lean':leanProb.toFixed(1)+'% implied '+lean;
-const valid=model==='UP'||model==='DOWN';
-const aligned=valid&&(lean==='UP'||lean==='DOWN')&&model===lean;
-$('kalshiCompare').textContent=!valid||lean==='MIXED'?'WAIT':aligned?'ALIGNED':'DISAGREE';
-$('kalshiCompare').style.color=!valid||lean==='MIXED'?'#f5c76b':aligned?'var(--green)':'var(--red)';
-$('kalshiCompareNote').textContent=!valid?'Technical model has no directional signal':lean==='MIXED'?'Kalshi odds are near even':aligned?'Market and technical model agree':'Market and technical model point opposite ways';
-}
-function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[],"weights":[0.25,0.30,0.25,0.10,0.10],"trained":0}')}catch(e){return {pending:null,history:[],weights:[0.25,0.30,0.25,0.10,0.10],trained:0}}}
-function getModelWeights(){const d=readAccuracy();return Array.isArray(d.weights)&&d.weights.length===5?d.weights:[0.25,0.30,0.25,0.10,0.10];}
-function trainAdaptiveModel(data,p,actual){if(!p.features||!Array.isArray(p.features)||p.features.length!==5||actual==='FLAT')return;const w=Array.isArray(data.weights)&&data.weights.length===5?data.weights:[0.25,0.30,0.25,0.10,0.10],x=p.features,y=actual==='UP'?1:0,z=Math.max(-6,Math.min(6,4*w.reduce((a,v,i)=>a+v*x[i],0))),pred=1/(1+Math.exp(-z)),lr=0.06;data.weights=w.map((v,i)=>Math.max(-0.6,Math.min(0.6,v+lr*(y-pred)*4*x[i])));data.trained=(data.trained||0)+1;}
-function directionFromFeatures(x,w){const score=x.reduce((a,v,i)=>a+v*w[i],0);return score>0.20?'UP':score<-.20?'DOWN':'WAIT';}
-function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
-function renderAccuracy(){
-const data=readAccuracy(),done=data.history||[],decisive=done.filter(x=>x.actual==='UP'||x.actual==='DOWN'),correct=decisive.filter(x=>x.correct).length,pushes=done.filter(x=>x.actual==='FLAT').length;
-$('accResolved').textContent=String(done.length);
-$('accCorrect').textContent=decisive.length?correct+' / '+decisive.length:'—';
-$('accRate').textContent=decisive.length?(100*correct/decisive.length).toFixed(1)+'%':'—';
-[100,500,1000].forEach(n=>{const sample=done.slice(-n).filter(x=>x.actual==='UP'||x.actual==='DOWN'),wins=sample.filter(x=>x.correct).length;$('acc'+n).textContent=sample.length?(100*wins/sample.length).toFixed(1)+'%':'—';$('acc'+n+'n').textContent=sample.length+' directional / '+Math.min(done.length,n)+' logged';});
-$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+' · closes '+new Date(data.pending.closeTime).toLocaleTimeString()+'. Stored in this browser only. '+(pushes?pushes+' flat outcomes excluded from win rate.':''):'Predictions are saved once per contract on this browser. Outcomes compare BTC spot price at first capture with the first quote after contract close; flat outcomes are excluded from win rate. This is a spot-price proxy, not official Kalshi settlement verification. The dashboard measures performance; it does not automatically retrain or change the strategy.';
-$('learnCount').textContent=String(data.trained||0);$('learnStatus').textContent=(data.trained||0)>=30?'Adapting':'Collecting';$('learnNote').textContent=(data.trained||0)+' new labeled outcomes; early learning is noisy';
-const evaluated=decisive.filter(x=>x.adaptiveSignal==='UP'||x.adaptiveSignal==='DOWN'),baseEval=decisive.filter(x=>x.baselineSignal==='UP'||x.baselineSignal==='DOWN');
-const adaptiveWins=evaluated.filter(x=>x.adaptiveSignal===x.actual).length,baseWins=baseEval.filter(x=>x.baselineSignal===x.actual).length;
-$('adaptiveRate').textContent=evaluated.length?(100*adaptiveWins/evaluated.length).toFixed(1)+'%':'—';$('adaptiveN').textContent=evaluated.length+' evaluated';
-$('baselineRate').textContent=baseEval.length?(100*baseWins/baseEval.length).toFixed(1)+'%':'—';$('baselineN').textContent=baseEval.length+' evaluated';
-$('modelEdge').textContent=evaluated.length&&baseEval.length?((100*adaptiveWins/evaluated.length)-(100*baseWins/baseEval.length)>=0?'+':'')+((100*adaptiveWins/evaluated.length)-(100*baseWins/baseEval.length)).toFixed(1)+' pp':'—';
-}
-function resolveExpiredPrediction(price,now=Date.now()){
-if(!Number.isFinite(price))return;
-const data=readAccuracy(),p=data.pending;
-if(!p||now<p.closeTime)return;
-const changePct=(price/p.startPrice-1)*100,actual=changePct>0.01?'UP':changePct< -0.01?'DOWN':'FLAT';
-data.history=data.history||[];
-data.history.push({ticker:p.ticker,signal:p.signal,adaptiveSignal:p.signal,baselineSignal:p.baselineSignal||'WAIT',actual,correct:p.signal===actual&&actual!=='FLAT',entry:p.startPrice,exit:price,changePct,closedAt:now,source:'BTC spot proxy',predictionMadeAtRoundOpen:p.openTime});
-trainAdaptiveModel(data,p,actual);
-data.history=data.history.slice(-1000);data.pending=null;activeRound=null;
-saveAccuracy(data);renderAccuracy();renderRoundForecast(null,now);
-}
-function projectedClosePrice(reference,score,candles,minutesLeft=15){
-const bars=(candles||[]).slice(-15),vol=bars.length?bars.reduce((a,c)=>a+((c.high-c.low)/Math.max(c.close,1))*100,0)/bars.length:0.03;
-const raw=score*vol*Math.sqrt(Math.max(1,minutesLeft))*0.28,move=Math.max(-0.8,Math.min(0.8,raw));
-return {price:reference*(1+move/100),move};
-}
-function renderRoundForecast(p,now=Date.now()){
-if(!p){$('roundStatus').textContent='Waiting for the next round to open. Opening forecasts are locked in the first 60 seconds.';$('roundOpenPrice').textContent='—';$('roundOpenBias').textContent='—';$('roundOpenConfidence').textContent='—';$('roundTargetPrice').textContent='—';$('roundTargetDelta').textContent='—';$('roundLiveBias').textContent='—';$('roundRemaining').textContent='—';$('roundElapsed').textContent='—';return;}
-const left=Math.max(0,p.closeTime-now),elapsed=Math.max(0,now-p.openTime);
-$('roundStatus').textContent='Tracking '+p.ticker+' · opening forecast locked '+Math.round((p.recordedAt-p.openTime)/1000)+'s after round start';
-$('roundOpenPrice').textContent=Number(p.startPrice).toLocaleString('en-US',{maximumFractionDigits:2});
-$('roundOpenBias').textContent=p.signal;$('roundOpenBias').style.color=p.signal==='UP'?'var(--green)':p.signal==='DOWN'?'var(--red)':'#f5c76b';
-$('roundOpenConfidence').textContent=(p.confidence??'—')+' / 100 · opening call';
-const target=p.liveTargetPrice||p.openTargetPrice||p.startPrice;$('roundTargetPrice').textContent=Number(target).toLocaleString('en-US',{maximumFractionDigits:2});
-const pct=(target/p.startPrice-1)*100;$('roundTargetDelta').textContent=(pct>=0?'+':'')+pct.toFixed(3)+'% from open';
-const live=p.liveSignal||p.signal;$('roundLiveBias').textContent=live;$('roundLiveBias').style.color=live==='UP'?'var(--green)':live==='DOWN'?'var(--red)':'#f5c76b';
-$('roundRemaining').textContent=Math.floor(left/60000)+'m '+Math.floor((left%60000)/1000)+'s';$('roundElapsed').textContent=Math.floor(elapsed/60000)+'m '+Math.floor((elapsed%60000)/1000)+'s';
-}
-function drawCandles(candles,forecast=[]){
-const canvas=$('candleChart');if(!canvas||!candles||candles.length<5)return;
-const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=22,items=candles.slice(-30),future=forecast.slice(0,3);
-const all=items.concat(future),min=Math.min(...all.map(c=>c.low)),max=Math.max(...all.map(c=>c.high)),range=max-min||1;
-const y=v=>h-pad-(v-min)/range*(h-pad*2),step=(w-pad*2)/all.length,bodyW=Math.max(4,step*.56);
-ctx.clearRect(0,0,w,h);ctx.strokeStyle='#253247';ctx.lineWidth=1;for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke();}
-items.forEach(c=>{const x=pad+items.indexOf(c)*step+step/2,up=c.close>=c.open,color=up?'#32d296':'#ff687d';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));});
-if(future.length){const sep=pad+items.length*step;ctx.save();ctx.strokeStyle='#8ba8ff';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(sep,pad);ctx.lineTo(sep,h-pad);ctx.stroke();ctx.restore();future.forEach((c,i)=>{const x=pad+(items.length+i)*step+step/2,color=c.bias==='UP'?'#32d296':c.bias==='DOWN'?'#ff687d':'#8ba8ff';ctx.save();ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.fillStyle='rgba(139,168,255,.16)';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));ctx.strokeRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));ctx.restore();});}
-ctx.fillStyle='#91a0b7';ctx.font='11px system-ui';ctx.fillText(max.toFixed(0),pad+2,12);ctx.fillText(min.toFixed(0),pad+2,h-4);ctx.fillText('LIVE',pad+4,h-2);if(future.length)ctx.fillText('FORECAST →',pad+(items.length+.2)*step,h-2);
-}
-function buildCandleForecast(candles,closes,score,trend5,trend15,rsi15,mom15){
-const last=candles.at(-1),recent=closes.slice(-12),fast=ema(recent,5),slow=ema(recent,9),micro=fast>slow?1:fast<slow?-1:0;
-const shortMove=(closes.at(-1)/closes.at(-4)-1)*100,shortSign=shortMove>.025?1:shortMove<-.025?-1:0;
-const t5=trend5==='UP'?1:trend5==='DOWN'?-1:0,t15=trend15==='UP'?1:trend15==='DOWN'?-1:0;
-const rsiSign=rsi15>55?1:rsi15<45?-1:0,momSign=mom15>.08?1:mom15<-.08?-1:0;
-const base=Math.max(-1,Math.min(1,score*.55+micro*.22+shortSign*.12+t5*.06+t15*.03+rsiSign*.01+momSign*.01));
-const ranges=candles.slice(-12).map(c=>c.high-c.low),atr=ranges.reduce((a,b)=>a+b,0)/ranges.length||last.close*.0005;
-let open=last.close;
-const out=[];
-for(let i=0;i<3;i++){
-const decay=[1,.72,.48][i],v=base*decay,bias=v>.16?'UP':v<-.16?'DOWN':'WAIT',strength=Math.round(50+Math.abs(v)*38),drift=atr*.42*v;
-const close=open+drift,wick=atr*(.28+.08*(1-Math.abs(v)));
-out.push({open,close,high:Math.max(open,close)+wick,low:Math.min(open,close)-wick,bias,strength});
-open=close;
-}
-return out;
-}
-function renderCandleForecast(forecast){
-forecast.forEach((f,i)=>{const el=$('fc'+(i+1)),small=$('fc'+(i+1)+'s');el.textContent=f.bias;el.style.color=f.bias==='UP'?'var(--green)':f.bias==='DOWN'?'var(--red)':'#f5c76b';small.textContent='Strength '+f.strength+'/88';});
-const up=forecast.filter(x=>x.bias==='UP').length,down=forecast.filter(x=>x.bias==='DOWN').length;
-const shortNote=up>down?'1–3 minute candle model leans UP.':down>up?'1–3 minute candle model leans DOWN.':'1–3 minute candle signals are mixed; WAIT.';
-const marketNote=Number.isFinite(kalshiMid)?(kalshiMid>=.55?' Kalshi 15-minute market currently leans UP ('+(kalshiMid*100).toFixed(1)+'% YES).':kalshiMid<=.45?' Kalshi 15-minute market currently leans DOWN ('+((1-kalshiMid)*100).toFixed(1)+'% DOWN implied).':' Kalshi 15-minute market is near even.'):' Kalshi 15-minute odds are not currently available.';
-$('forecastNote').textContent=shortNote+marketNote+' These are different horizons; short-term candles do not determine the 15-minute contract result. Strength scores are heuristic, not win probabilities.';
-}
-
-function analyzeCandlePattern(candles){
-if(!candles||candles.length<3)return;
-const a=candles.at(-3),b=candles.at(-2),c=candles.at(-1);
-const body=x=>Math.abs(x.close-x.open),range=x=>Math.max(.000001,x.high-x.low),lower=x=>Math.min(x.open,x.close)-x.low,upper=x=>x.high-Math.max(x.open,x.close);
-const bull=x=>x.close>x.open,bear=x=>x.close<x.open;
-let name='Mixed candles',bias='WAIT',strength='Low',note='No clear reversal or continuation pattern detected.';
-if(bear(b)&&bull(c)&&c.open<=b.close&&c.close>=b.open){name='Bullish engulfing';bias='UP';strength='Moderate';note='The latest bullish body engulfs the prior bearish body; confirmation is still needed.'}
-else if(bull(b)&&bear(c)&&c.open>=b.close&&c.close<=b.open){name='Bearish engulfing';bias='DOWN';strength='Moderate';note='The latest bearish body engulfs the prior bullish body; confirmation is still needed.'}
-else if(body(c)/range(c)<.28&&lower(c)>body(c)*1.8&&upper(c)<body(c)*.8){name='Hammer-like candle';bias='UP';strength='Low';note='Long lower wick may show rejection of lower prices; context and confirmation matter.'}
-else if(body(c)/range(c)<.28&&upper(c)>body(c)*1.8&&lower(c)<body(c)*.8){name='Shooting-star-like candle';bias='DOWN';strength='Low';note='Long upper wick may show rejection of higher prices; context and confirmation matter.'}
-else if(bull(a)&&bull(b)&&bull(c)&&c.close>b.close&&b.close>a.close){name='Three rising candles';bias='UP';strength='Moderate';note='Three consecutive higher closes suggest short-term upward pressure.'}
-else if(bear(a)&&bear(b)&&bear(c)&&c.close<b.close&&b.close<a.close){name='Three falling candles';bias='DOWN';strength='Moderate';note='Three consecutive lower closes suggest short-term downward pressure.'}
-else if(body(c)/range(c)<.12){name='Doji / indecision';bias='WAIT';strength='Low';note='Open and close are close together; direction is unclear.'}
-$('candlePattern').textContent=name;$('candleBias').textContent=bias;$('candleBias').style.color=bias==='UP'?'var(--green)':bias==='DOWN'?'var(--red)':'#f5c76b';$('candleStrength').textContent=strength;$('candleNote').textContent=note;
-}
-function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
-function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
-async function getMarketData(){
-const providers=[
-async()=>{const [t,c,c5,c15]=await Promise.all([
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase ticker HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase 1m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=300',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase 5m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase 15m candles HTTP '+r.status);return r.json()})
-]);if(!Array.isArray(c)||c.length<30||!Array.isArray(c5)||c5.length<25||!Array.isArray(c15)||c15.length<25)throw Error('Coinbase returned incomplete multi-timeframe candles');return {price:Number(t.price),closes:c.slice().reverse().map(x=>Number(x[4])),candles:c.slice().reverse().map(x=>({time:Number(x[0])*1000,open:Number(x[3]),high:Number(x[2]),low:Number(x[1]),close:Number(x[4])})),closes5m:c5.slice().reverse().map(x=>Number(x[4])),closes15m:c15.slice().reverse().map(x=>Number(x[4])),source:'Coinbase'}},
-async()=>{const [t,c,c5,c15]=await Promise.all([
-fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken ticker HTTP '+r.status);return r.json()}),
-fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken 1m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=5',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken 5m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=15',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken 15m candles HTTP '+r.status);return r.json()})
-]);if(t.error?.length||c.error?.length||c5.error?.length||c15.error?.length)throw Error('Kraken API returned an error');const row=Object.values(t.result||{})[0],getBars=x=>{const k=Object.keys(x.result||{}).find(z=>z!=='last');return x.result?.[k]};const bars=getBars(c),bars5=getBars(c5),bars15=getBars(c15);if(!row||!bars||bars.length<30||!bars5||bars5.length<25||!bars15||bars15.length<25)throw Error('Kraken returned incomplete multi-timeframe data');return {price:Number(row.c[0]),closes:bars.map(x=>Number(x[4])),candles:bars.map(x=>({time:Number(x[0])*1000,open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4])})),closes5m:bars5.map(x=>Number(x[4])),closes15m:bars15.map(x=>Number(x[4])),source:'Kraken'}}
-];
-let errors=[];for(const provider of providers){try{return await provider()}catch(e){errors.push(e.message||String(e))}}
-throw Error('Both market feeds failed: '+errors.join(' | '));
-}
-async function updateKalshi(){
-if(kalshiBusy)return;kalshiBusy=true;
-try{
-const response=await fetch('https://chat.2rm6tzkydh.workers.dev/?series_ticker=KXBTC15M',{cache:'no-store',mode:'cors'});
-if(!response.ok)throw Error('Cloudflare relay HTTP '+response.status);
-const data=await response.json();
-if(data.error)throw Error('Relay: '+data.error+(data.details?' · '+data.details.join('; '):''));
-const now=Date.now();
-const markets=(data.markets||[]).filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
-if(!markets.length)throw Error('Relay connected, but Kalshi returned zero open KXBTC15M markets');
-const m=markets[0];
-const bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN));
-const ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));
-const mid=Number.isFinite(bid)&&Number.isFinite(ask)?(bid+ask)/2:Number.isFinite(ask)?ask:Number.isFinite(bid)?bid:NaN;
-const last=Number(m.last_price_dollars??(m.last_price!=null?m.last_price/100:NaN));kalshiMid=mid;kalshiLast=last;
-$('kalshiTitle').textContent=m.title||'BTC 15-minute market';
-$('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
-$('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
-if(Number.isFinite(last))$('kalshiQuote').textContent+=' · last trade '+(last*100).toFixed(1)+'¢';
-updateKalshiComparison();
-$('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
-$('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';
-trackMarket(m);
-}catch(err){
-$('kalshiTitle').textContent='Kalshi market data unavailable';
-$('kalshiProb').textContent='—';
-$('kalshiQuote').textContent=(err.message||'Unknown relay error')+' · retrying every 15 seconds';
-$('kalshiClose').textContent='';
-$('kalshiTicker').textContent='Cloudflare relay · read-only';
-}finally{kalshiBusy=false}
-}
-async function update(){if(busy)return;busy=true;try{
-const market=await getMarketData(),closes=market.closes,p=market.price;
-lastPrice=p;lastMarketCandles=market.candles;
-resolveExpiredPrediction(p);
-analyzeCandlePattern(market.candles);
-if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
-const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
-const c5=market.closes5m,c15=market.closes15m;
-if(!c5||c5.length<25||!c15||c15.length<25)throw Error('Missing 5m or 15m candle history');
-const e5fast=ema(c5.slice(-40),9),e5slow=ema(c5.slice(-60),21),e15fast=ema(c15.slice(-40),9),e15slow=ema(c15.slice(-60),21),r15=rsi(c15.slice(-30)),m15=(c15.at(-1)/c15.at(-4)-1)*100;
-const trend5=e5fast>e5slow?'UP':e5fast<e5slow?'DOWN':'WAIT',trend15=e15fast>e15slow?'UP':e15fast<e15slow?'DOWN':'WAIT';
-const candleBias=$('candleBias').textContent,patternStrength=$('candleStrength').textContent;
-const candleWeight=patternStrength==='Moderate'?0.25:patternStrength==='Low'?0.10:0;
-const features=[candleBias==='UP'?candleWeight/0.25:candleBias==='DOWN'?-candleWeight/0.25:0,trend5==='UP'?1:trend5==='DOWN'?-1:0,trend15==='UP'?1:trend15==='DOWN'?-1:0,r15>55?1:r15<45?-1:0,m15>0.08?1:m15<-.08?-1:0];currentFeatures=features;const weights=getModelWeights();const score=features.reduce((sum,v,i)=>sum+v*weights[i],0);
-lastScore=score;const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.20?'UP':score<-.20?'DOWN':'WAIT';
-const agree=[candleBias,trend5,trend15].filter(x=>x===dir).length;
-const forecast=buildCandleForecast(market.candles,closes,score,trend5,trend15,r15,m15);drawCandles(market.candles,forecast);renderCandleForecast(forecast);
-$('mtf1m').textContent=candleBias;$('mtf5m').textContent=trend5;$('mtf15m').textContent=trend15;$('mtfRsi').textContent=r15.toFixed(1);$('mtfMomentum').textContent=(m15>=0?'+':'')+m15.toFixed(3)+'%';$('mtfAgreement').textContent=dir==='WAIT'?'Mixed':agree+'/3';
-$('mtfConsensus').textContent=dir;$('mtfConsensus').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
-$('mtfExplanation').textContent='Combined 1m candle pattern, 5m EMA trend and 15m EMA/RSI/momentum. '+agree+' of 3 directional signals agree. Signal strength is not a win probability.';
-$('price').textContent='$'+p.toLocaleString('en-US',{maximumFractionDigits:2});
-$('change').textContent='Live spot price · '+market.source+' public market data';
-$('signal').textContent=dir;$('signal').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
-$('signalText').textContent=dir==='WAIT'?'Multi-timeframe readings are mixed':dir==='UP'?'Multi-timeframe readings lean upward':'Multi-timeframe readings lean downward';
-updateKalshiComparison();
-$('confidence').textContent=conf+' / 100';$('meter').style.width=conf+'%';
-$('confidenceText').textContent='Signal strength score · not a statistical win probability';
-$('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';
+let busy=false,kalshiBusy=false,kalshiMid=null,modelDirection='WAIT';
+function ema(a,n){const k=2/(n+1);let v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
+function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+function paint(candles){const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,p=18,arr=candles.slice(-45),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high)),range=hi-lo||1,step=(w-p*2)/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(w-p,yy);ctx.stroke()}arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))})}
+async function updateSpot(){if(busy)return;busy=true;try{
+const [t,c,c15]=await Promise.all([
+fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker HTTP '+r.status);return r.json()}),
+fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('1m candles HTTP '+r.status);return r.json()}),
+fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('15m candles HTTP '+r.status);return r.json()})
+]);
+if(!Array.isArray(c)||c.length<25||!Array.isArray(c15)||c15.length<20)throw Error('Coinbase returned incomplete candle history');
+const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4]})),closes=bars.map(x=>x.close),cl15=c15.slice().reverse().map(x=>+x[4]);
+const fast=ema(closes.slice(-35),9),slow=ema(closes.slice(-50),21),rv=rsi(closes.slice(-25)),mom=(cl15.at(-1)/cl15.at(-4)-1)*100;
+const score=(fast>slow?1:fast<slow?-1:0)*.5+(rv>55?1:rv<45?-1:0)*.2+(mom>.08?1:mom<-.08?-1:0)*.3;
+modelDirection=score>.18?'UP':score<-.18?'DOWN':'WAIT';const strength=Math.round(50+Math.abs(score)*40);
+$('price').textContent='$'+Number(t.price).toLocaleString('en-US',{maximumFractionDigits:2});$('source').textContent='Coinbase public feed · '+new Date().toLocaleTimeString();
+$('signal').textContent=modelDirection;$('signal').className='signal '+(modelDirection==='UP'?'up':modelDirection==='DOWN'?'down':'wait');
+$('signalText').textContent=modelDirection==='WAIT'?'Indicators are mixed':modelDirection==='UP'?'Indicators lean upward':'Indicators lean downward';
+$('confidence').textContent=strength+' / 90';$('meter').style.width=(strength/90*100)+'%';
+$('emaTrend').textContent=fast>slow?'Bullish':fast<slow?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';paint(bars);
+$('modelLean').textContent=modelDirection;$('updated').textContent='Last refreshed '+new Date().toLocaleTimeString()+' · updates every 5 seconds';
 $('status').textContent='LIVE';$('status').style.color='var(--green)';
-$('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString()+' · '+market.source+' · Refresh every 5 seconds';
-const saved=readAccuracy();if(saved.pending){const projected=projectedClosePrice(saved.startPrice,lastScore,lastMarketCandles,Math.max(1,(saved.closeTime-Date.now())/60000));saved.pending.liveSignal=directionFromFeatures(currentFeatures||[],getModelWeights());saved.pending.liveTargetPrice=projected.price;saveAccuracy(saved);activeRound=saved.pending;renderRoundForecast(activeRound);}else renderRoundForecast(null);
-}catch(err){$('status').textContent='DATA ERROR';$('status').style.color='var(--red)';$('updated').textContent=(err.message||'Unknown data error')+' · Check network access and refresh.'}finally{busy=false}}
-renderAccuracy();update();setInterval(update,5000);updateKalshi();setInterval(updateKalshi,15000);
+}catch(e){$('status').textContent='SPOT ERROR';$('status').style.color='var(--red)';$('source').textContent=e.message;$('updated').textContent='Spot feed failed · will retry in 5 seconds'}finally{busy=false}}
+async function updateKalshi(){if(kalshiBusy)return;kalshiBusy=true;try{
+const r=await fetch('https://chat.2rm6tzkydh.workers.dev/?series_ticker=KXBTC15M',{cache:'no-store',mode:'cors'});if(!r.ok)throw Error('Relay HTTP '+r.status);const d=await r.json();if(d.error)throw Error(d.error);
+const now=Date.now(),markets=(d.markets||[]).filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));if(!markets.length)throw Error('No open KXBTC15M market returned');
+const m=markets[0],bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN)),ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));kalshiMid=Number.isFinite(bid)&&Number.isFinite(ask)?(bid+ask)/2:Number.isFinite(ask)?ask:bid;
+$('kalshiTitle').textContent=m.title||'BTC 15-minute contract';$('kalshiProb').textContent=Number.isFinite(kalshiMid)?(kalshiMid*100).toFixed(1)+'% YES implied':'Quote unavailable';
+$('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—')+' · Closes '+new Date(m.close_time).toLocaleTimeString();
+$('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN'):'—';
+$('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
+}catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—'}finally{kalshiBusy=false}}
+updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000);
 </script></body></html>
