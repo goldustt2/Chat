@@ -46,15 +46,15 @@ function updateKalshiComparison(){
 const model=$('signal').textContent,mid=kalshiMid;
 $('kalshiModel').textContent=model==='UP'||model==='DOWN'?model:'WAIT';
 if(!Number.isFinite(mid))return;
-const lean=mid>=.5?'UP':mid<=.5?'DOWN':'DOWN';
-const leanProb=(lean==='UP'?mid:1-mid)*100;
-$('kalshiLean').textContent=lean;$('kalshiLean').style.color=lean==='UP'?'var(--green)':'var(--red)';
-$('kalshiLeanProb').textContent=leanProb.toFixed(1)+'% implied '+lean;
+const lean=mid>=.55?'UP':mid<=.45?'DOWN':'MIXED';
+const leanProb=(lean==='UP'?mid:lean==='DOWN'?1-mid:Math.max(mid,1-mid))*100;
+$('kalshiLean').textContent=lean;$('kalshiLean').style.color=lean==='UP'?'var(--green)':lean==='DOWN'?'var(--red)':'#f5c76b';
+$('kalshiLeanProb').textContent=lean==='MIXED'?'No clear market lean':leanProb.toFixed(1)+'% implied '+lean;
 const valid=model==='UP'||model==='DOWN';
-const aligned=valid&&model===lean;
-$('kalshiCompare').textContent=!valid?'WAIT':aligned?'ALIGNED':'DISAGREE';
-$('kalshiCompare').style.color=!valid?'#f5c76b':aligned?'var(--green)':'var(--red)';
-$('kalshiCompareNote').textContent=!valid?'Technical model has no directional signal':aligned?'Market and technical model agree':'Market and technical model point opposite ways';
+const aligned=valid&&(lean==='UP'||lean==='DOWN')&&model===lean;
+$('kalshiCompare').textContent=!valid||lean==='MIXED'?'WAIT':aligned?'ALIGNED':'DISAGREE';
+$('kalshiCompare').style.color=!valid||lean==='MIXED'?'#f5c76b':aligned?'var(--green)':'var(--red)';
+$('kalshiCompareNote').textContent=!valid?'Technical model has no directional signal':lean==='MIXED'?'Kalshi odds are near even':aligned?'Market and technical model agree':'Market and technical model point opposite ways';
 }
 function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
 function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
