@@ -43,7 +43,7 @@ async function initializeCloud(){
     }
   }
   learned.rounds.sort((a,b)=>a.roundId-b.roundId);
-  if(remote.length){learned.weights=[0.35,0.18,0.12];learned.bias=0;for(const rec of learned.rounds){if(rec.outcome!=='UP'&&rec.outcome!=='DOWN')continue;const y=rec.outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err)}}
+  if(remote.length){learned.weights=[0.35,0.18,0.12];learned.bias=0;for(const rec of learned.rounds){if(rec.outcome!=='UP'&&rec.outcome!=='DOWN')continue;const y=rec.outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err))}}
   cloudReady=true;saveLearning();renderLearning();
   $('learnStatus').textContent=remote.length+' completed rounds loaded from Supabase. New results will sync to the cloud.';
 }
