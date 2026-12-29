@@ -53,11 +53,11 @@ throw Error('Both market feeds failed: '+errors.join(' | '));
 async function updateKalshi(){
 if(kalshiBusy)return;kalshiBusy=true;
 try{
-const url='https://external-api-read.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=100';
+const url='https://external-api.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=100';
 const response=await fetch(url,{cache:'no-store'});
 if(!response.ok)throw Error('Kalshi market list HTTP '+response.status);
 const data=await response.json(),now=Date.now();
-const markets=(data.markets||[]).filter(m=>m.status==='active'||m.status==='open').filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
+const markets=(data.markets||[]).filter(m=>m.status==='open'||m.status==='active').filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
 if(!markets.length)throw Error('No currently open KXBTC15M market returned by Kalshi');
 const m=markets[0];
 const bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN));
