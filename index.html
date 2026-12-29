@@ -48,11 +48,12 @@ async function initializeCloud(){
     if(existing){
       existing.cloudSaved=true;
       if(row.actual_direction==='UP'||row.actual_direction==='DOWN'||row.actual_direction==='FLAT'){
+        existing.cloudResolvedSaved=true;
         existing.outcome=row.actual_direction;
         existing.closePrice=Number(row.close_price);
       }
     }else{
-      learned.rounds.push({roundId:id,openPrice:Number(row.open_price),features,prediction:row.prediction,probability:Number(row.confidence)||0.5,createdAt:row.predicted_at?Date.parse(row.predicted_at):id,outcome:row.actual_direction,closePrice:Number(row.close_price),cloudSaved:true});
+      learned.rounds.push({roundId:id,openPrice:Number(row.open_price),features,prediction:row.prediction,probability:Number(row.confidence)||0.5,createdAt:row.predicted_at?Date.parse(row.predicted_at):id,outcome:row.actual_direction,closePrice:Number(row.close_price),cloudSaved:true,cloudResolvedSaved:row.actual_direction==='UP'||row.actual_direction==='DOWN'||row.actual_direction==='FLAT'});
     }
   }
   learned.rounds.sort((a,b)=>a.roundId-b.roundId);
@@ -96,10 +97,11 @@ async function updateCloudEngineResults(){
 async function syncRoundToCloud(rec){
   if(!cloudReady||!cloudUser||!rec)return;
   const resolved=rec.outcome==='UP'||rec.outcome==='DOWN'||rec.outcome==='FLAT';
+  if(rec.cloudSaved&&(!resolved||rec.cloudResolvedSaved))return;
   const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:resolved?rec.closePrice:null,actual_direction:resolved?rec.outcome:null,is_correct:resolved?rec.prediction===rec.outcome:null,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:resolved?(rec.resolvedAt?new Date(rec.resolvedAt).toISOString():new Date().toISOString()):null};
   const {error}=await cloud.from('btc_round_results').upsert(payload,{onConflict:'round_id'});
   if(error){$('learnStatus').textContent='Cloud sync pending: '+error.message+' · will retry on the next update';return}
-  rec.cloudSaved=true;saveLearning();
+  rec.cloudSaved=true;if(resolved)rec.cloudResolvedSaved=true;saveLearning();
   $('learnStatus').textContent=resolved?'Completed round saved to cloud history.':'Current round prediction backed up to cloud.';
 }
 async function saveResolvedRound(rec){return syncRoundToCloud(rec)}
@@ -277,5 +279,6 @@ updateSpot();updateKalshi();
 setInterval(updateSpot,5000);
 setInterval(updateKalshi,15000);
 setInterval(updateCloudEngineResults,60000);
+setInterval(()=>{if(cloudReady)for(const rec of learned.rounds)if(!rec.cloudSaved||(rec.outcome&&!rec.cloudResolvedSaved))syncRoundToCloud(rec)},60000);
 initializeCloud().catch(e=>{$('learnStatus').textContent='Supabase connection failed: '+e.message+' · live Coinbase chart updates continue independently';});setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
 </script></body></html>
