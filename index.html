@@ -387,7 +387,8 @@ renderLearning();
 // Start live market polling immediately; never wait for Supabase login/network setup.
 updateSpot();updateKalshi();updateFlow();
 setInterval(updateSpot,5000);
-setInterval(updateKalshi,15000);\nsetInterval(updateFlow,20000);
+setInterval(updateKalshi,15000);
+setInterval(updateFlow,20000);
 setInterval(updateCloudEngineResults,60000);
 setInterval(()=>{if(cloudReady)for(const rec of learned.rounds)if(!rec.cloudSaved||(rec.outcome&&!rec.cloudResolvedSaved))syncRoundToCloud(rec)},60000);
 // Retry cloud initialization after temporary network, CDN, or auth failures.
