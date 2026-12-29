@@ -39,7 +39,8 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null,kalshiBusy=false;\nconst ACC_KEY='btc15m_accuracy_v1';
+let busy=false,lastPrice=null,kalshiBusy=false;
+const ACC_KEY='btc15m_accuracy_v1';
 function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
 function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
 function renderAccuracy(){
@@ -126,7 +127,8 @@ $('kalshiTitle').textContent=m.title||'BTC 15-minute market';
 $('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
 $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
 $('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
-$('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';\ntrackMarket(m);
+$('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';
+trackMarket(m);
 }catch(err){
 $('kalshiTitle').textContent='Kalshi market data unavailable';
 $('kalshiProb').textContent='—';
@@ -137,6 +139,7 @@ $('kalshiTicker').textContent='Cloudflare relay · read-only';
 }
 async function update(){if(busy)return;busy=true;try{
 const market=await getMarketData(),closes=market.closes,p=market.price;
+lastPrice=p;
 drawCandles(market.candles);analyzeCandlePattern(market.candles);
 if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
 const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
