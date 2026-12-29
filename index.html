@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1c3152 0,transparent 42%),var(--bg);color:#eef3fb;font:15px system-ui,-apple-system,sans-serif;padding:22px}
 main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
 h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);margin:0 0 22px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:linear-gradient(145deg,#151f30,#101725);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.wide{grid-column:1/-1}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.price{font-size:clamp(27px,7vw,40px);font-weight:750;margin:7px 0}.direction{font-size:clamp(30px,8vw,44px);font-weight:800;margin:7px 0}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:#f5c76b}.bigsmall{font-size:13px;color:var(--muted)}.meter{height:9px;background:#263246;border-radius:99px;overflow:hidden;margin:12px 0 7px}.meter span{display:block;height:100%;width:50%;background:var(--blue);border-radius:99px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.stat{background:#0d1421;border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:4px}.foot{color:var(--muted);font-size:12px;line-height:1.55;margin-top:18px}.error{color:var(--red)}button{background:#1d3558;color:#fff;border:1px solid #36537c;border-radius:10px;padding:9px 13px;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:linear-gradient(145deg,#151f30,#101725);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.wide{grid-column:1/-1}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.price{font-size:clamp(27px,7vw,40px);font-weight:750;margin:7px 0}.direction{font-size:clamp(30px,8vw,44px);font-weight:800;margin:7px 0}.up{color:var(--green)}.down{color:var(--red)}.neutral{color:#f5c76b}.bigsmall{font-size:13px;color:var(--muted)}.meter{height:9px;background:#263246;border-radius:99px;overflow:hidden;margin:12px 0 7px}.meter span{display:block;height:100%;width:50%;background:var(--blue);border-radius:99px}.candle-wrap{width:100%;overflow:hidden;margin-top:12px}.candle-chart{display:block;width:100%;height:220px;background:#0b1320;border:1px solid var(--line);border-radius:12px}.candle-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:var(--muted);font-size:12px}.candle-legend span{display:inline-flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.stat{background:#0d1421;border-radius:12px;padding:12px}.stat b{display:block;font-size:19px;margin-top:4px}.foot{color:var(--muted);font-size:12px;line-height:1.55;margin-top:18px}.error{color:var(--red)}button{background:#1d3558;color:#fff;border:1px solid #36537c;border-radius:10px;padding:9px 13px;font:inherit}
 @media(max-width:520px){body{padding:16px}.grid{gap:9px}.card{padding:14px}.stats{gap:6px}.stat{padding:9px}}
 </style>
 </head>
@@ -22,6 +22,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
 <div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="foot" id="kalshiTicker"></div></div>
+<div class="card wide"><div class="label">Candlestick chart · 1-minute BTC</div><div class="candle-wrap"><canvas id="candleChart" class="candle-chart" width="680" height="220" aria-label="Recent one-minute Bitcoin candlesticks"></canvas></div><div class="candle-legend"><span><i class="dot" style="background:#32d296"></i>Bullish candle</span><span><i class="dot" style="background:#ff687d"></i>Bearish candle</span></div><div class="stats"><div class="stat"><span class="label">Pattern detected</span><b id="candlePattern">—</b></div><div class="stat"><span class="label">Next candle bias</span><b id="candleBias">—</b></div><div class="stat"><span class="label">Pattern strength</span><b id="candleStrength">—</b></div></div><div class="bigsmall" id="candleNote" style="margin-top:12px">Waiting for candle data… Pattern signals are descriptive, not guaranteed predictions.</div></div>
 <div class="card wide"><div class="label">Prediction accuracy · local history</div><div class="stats">
 <div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
 <div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
@@ -66,6 +67,31 @@ data.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,record
 saveAccuracy(data);renderAccuracy();
 }
 
+function drawCandles(candles){
+const canvas=$('candleChart');if(!canvas||!candles||candles.length<5)return;
+const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=18,items=candles.slice(-36);
+const min=Math.min(...items.map(c=>c.low)),max=Math.max(...items.map(c=>c.high)),range=max-min||1;
+const y=v=>h-pad-(v-min)/range*(h-pad*2),step=(w-pad*2)/items.length,bodyW=Math.max(4,step*.56);
+ctx.clearRect(0,0,w,h);ctx.strokeStyle='#253247';ctx.lineWidth=1;
+for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke()}
+items.forEach((c,i)=>{const x=pad+i*step+step/2,up=c.close>=c.open,color=up?'#32d296':'#ff687d';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close)),bh=Math.max(2,bottom-top);ctx.fillRect(x-bodyW/2,top,bodyW,bh)});
+ctx.fillStyle='#91a0b7';ctx.font='11px system-ui';ctx.fillText(max.toFixed(0),pad+2,12);ctx.fillText(min.toFixed(0),pad+2,h-4);
+}
+function analyzeCandlePattern(candles){
+if(!candles||candles.length<3)return;
+const a=candles.at(-3),b=candles.at(-2),c=candles.at(-1);
+const body=x=>Math.abs(x.close-x.open),range=x=>Math.max(.000001,x.high-x.low),lower=x=>Math.min(x.open,x.close)-x.low,upper=x=>x.high-Math.max(x.open,x.close);
+const bull=x=>x.close>x.open,bear=x=>x.close<x.open;
+let name='Mixed candles',bias='WAIT',strength='Low',note='No clear reversal or continuation pattern detected.';
+if(bear(b)&&bull(c)&&c.open<=b.close&&c.close>=b.open){name='Bullish engulfing';bias='UP';strength='Moderate';note='The latest bullish body engulfs the prior bearish body; confirmation is still needed.'}
+else if(bull(b)&&bear(c)&&c.open>=b.close&&c.close<=b.open){name='Bearish engulfing';bias='DOWN';strength='Moderate';note='The latest bearish body engulfs the prior bullish body; confirmation is still needed.'}
+else if(body(c)/range(c)<.28&&lower(c)>body(c)*1.8&&upper(c)<body(c)*.8){name='Hammer-like candle';bias='UP';strength='Low';note='Long lower wick may show rejection of lower prices; context and confirmation matter.'}
+else if(body(c)/range(c)<.28&&upper(c)>body(c)*1.8&&lower(c)<body(c)*.8){name='Shooting-star-like candle';bias='DOWN';strength='Low';note='Long upper wick may show rejection of higher prices; context and confirmation matter.'}
+else if(bull(a)&&bull(b)&&bull(c)&&c.close>b.close&&b.close>a.close){name='Three rising candles';bias='UP';strength='Moderate';note='Three consecutive higher closes suggest short-term upward pressure.'}
+else if(bear(a)&&bear(b)&&bear(c)&&c.close<b.close&&b.close<a.close){name='Three falling candles';bias='DOWN';strength='Moderate';note='Three consecutive lower closes suggest short-term downward pressure.'}
+else if(body(c)/range(c)<.12){name='Doji / indecision';bias='WAIT';strength='Low';note='Open and close are close together; direction is unclear.'}
+$('candlePattern').textContent=name;$('candleBias').textContent=bias;$('candleBias').style.color=bias==='UP'?'var(--green)':bias==='DOWN'?'var(--red)':'#f5c76b';$('candleStrength').textContent=strength;$('candleNote').textContent=note;
+}
 function ema(values,period){const k=2/(period+1);let v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
 function rsi(values,n=14){let gains=0,losses=0;for(let i=values.length-n;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d}if(losses===0)return 100;return 100-100/(1+(gains/n)/(losses/n))}
 async function getMarketData(){
@@ -73,11 +99,11 @@ const providers=[
 async()=>{const [t,c]=await Promise.all([
 fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase ticker HTTP '+r.status);return r.json()}),
 fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Coinbase candles HTTP '+r.status);return r.json()})
-]);if(!Array.isArray(c)||c.length<30)throw Error('Coinbase returned too few candles');return {price:Number(t.price),closes:c.slice().reverse().map(x=>Number(x[4])),source:'Coinbase'}},
+]);if(!Array.isArray(c)||c.length<30)throw Error('Coinbase returned too few candles');return {price:Number(t.price),closes:c.slice().reverse().map(x=>Number(x[4])),candles:c.slice().reverse().map(x=>({time:Number(x[0])*1000,open:Number(x[3]),high:Number(x[2]),low:Number(x[1]),close:Number(x[4])})),source:'Coinbase'}},
 async()=>{const [t,c]=await Promise.all([
 fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken ticker HTTP '+r.status);return r.json()}),
 fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Kraken candles HTTP '+r.status);return r.json()})
-]);if(t.error?.length||c.error?.length)throw Error('Kraken API returned an error');const row=Object.values(t.result||{})[0],key=Object.keys(c.result||{}).find(k=>k!=='last'),bars=c.result?.[key];if(!row||!bars||bars.length<30)throw Error('Kraken returned incomplete data');return {price:Number(row.c[0]),closes:bars.map(x=>Number(x[4])),source:'Kraken'}}
+]);if(t.error?.length||c.error?.length)throw Error('Kraken API returned an error');const row=Object.values(t.result||{})[0],key=Object.keys(c.result||{}).find(k=>k!=='last'),bars=c.result?.[key];if(!row||!bars||bars.length<30)throw Error('Kraken returned incomplete data');return {price:Number(row.c[0]),closes:bars.map(x=>Number(x[4])),candles:bars.map(x=>({time:Number(x[0])*1000,open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4])})),source:'Kraken'}}
 ];
 let errors=[];for(const provider of providers){try{return await provider()}catch(e){errors.push(e.message||String(e))}}
 throw Error('Both market feeds failed: '+errors.join(' | '));
@@ -111,6 +137,7 @@ $('kalshiTicker').textContent='Cloudflare relay · read-only';
 }
 async function update(){if(busy)return;busy=true;try{
 const market=await getMarketData(),closes=market.closes,p=market.price;
+drawCandles(market.candles);analyzeCandlePattern(market.candles);
 if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
 const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
 const score=(e9>e21?1:-1)*0.42+(rv>55?0.28:rv<45?-0.28:0)+(mom>0.08?0.30:mom<-.08?-.30:0);
