@@ -57,7 +57,8 @@ async function updateCloudEngineResults(){
       .select('round_id,prediction,confidence,open_price,close_price,actual_direction,is_correct,predicted_at,resolved_at')
       .order('predicted_at',{ascending:false}).limit(500);
     if(error)throw error;
-    const rows=data||[],done=rows.filter(r=>r.actual_direction==='UP'||r.actual_direction==='DOWN');
+    const rows=data||[];
+    const done=rows.filter(r=>r.actual_direction==='UP'||r.actual_direction==='DOWN');
     const correct=done.filter(r=>r.is_correct===true).length;
     $('engineResolved').textContent=done.length;
     $('engineCorrect').textContent=done.length?correct+'/'+done.length:'—';
@@ -66,7 +67,19 @@ async function updateCloudEngineResults(){
       const latest=rows[0];
       $('enginePrediction').textContent=latest.prediction||'—';
       $('enginePrediction').className='signal '+(latest.prediction==='UP'?'up':latest.prediction==='DOWN'?'down':'wait');
-      $('engineLatest').textContent='Latest round '+latest.round_id+' · confidence '+(Number(latest.confidence)*100).toFixed(1)+'% · open 
+      $('engineLatest').textContent='Latest round '+latest.round_id+' · confidence '+(Number(latest.confidence)*100).toFixed(1)+'% · open '+Number(latest.open_price).toLocaleString('en-US',{maximumFractionDigits:2});
+      $('engineStatus').textContent=done.length+' resolved cloud rounds · refreshed '+new Date().toLocaleTimeString();
+    }else{
+      $('enginePrediction').textContent='NO DATA';
+      $('engineLatest').textContent='No cloud predictions have been returned yet.';
+      $('engineStatus').textContent='Check the Worker schedule and Supabase read permissions.';
+    }
+  }catch(e){
+    $('engineStatus').textContent='Cloud engine history unavailable: '+e.message;
+  }
+}
+
+async function saveResolvedRound(rec){
   if(!cloudReady||!cloudUser||rec.cloudSaved)return;
   const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:rec.closePrice,actual_direction:rec.outcome,is_correct:rec.prediction===rec.outcome,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:new Date().toISOString()};
   const {error}=await cloud.from('btc_round_results').insert(payload);
