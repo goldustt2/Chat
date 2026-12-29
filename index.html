@@ -147,6 +147,8 @@ async function syncRoundToCloud(rec){
 async function saveResolvedRound(rec){return syncRoundToCloud(rec)}
 const $=id=>document.getElementById(id);
 let busy=false,kalshiBusy=false,kalshiMid=null,modelDirection='WAIT',liveModelProbability=.5;
+let stableCandidate='WAIT',stableCount=0,oppositeCount=0;
+function confirmStableDirection(raw,score){const strength=Math.abs(score);if(modelDirection==='WAIT'){if(strength>=.30&&raw!=='WAIT'){if(stableCandidate===raw)stableCount++;else{stableCandidate=raw;stableCount=1}if(stableCount>=3){modelDirection=raw;stableCount=0;stableCandidate='WAIT'}}else{stableCandidate='WAIT';stableCount=0}return modelDirection}if(raw===modelDirection){oppositeCount=0;stableCandidate='WAIT';stableCount=0;return modelDirection}if(strength>=.55){if(stableCandidate===raw)oppositeCount++;else{stableCandidate=raw;oppositeCount=1}if(oppositeCount>=4){modelDirection=raw;oppositeCount=0;stableCandidate='WAIT'}}else{oppositeCount=0;stableCandidate='WAIT'}return modelDirection}
 let previousKalshiMid=null,earlyBtcMovePct=null,earlyVolumeRatio=null,earlyKalshiChangePp=null;
 const STORE_KEY='btc15_independent_learning_v1';
 let learned=loadLearning(),activeRound=null;
@@ -180,11 +182,11 @@ function renderLearning(){
     const won=scored&&r.prediction===r.outcome;
     const result=!scored?(r.outcome==='FLAT'?'FLAT':'PENDING'):(won?'CORRECT':'INCORRECT');
     const money=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:2}):'—';
-    return '<div class="history-row"><span>'+new Date(r.roundId).toLocaleString()+'</span><b class="'+(r.prediction==='UP'?'up':'down')+'">'+r.prediction+'</b><span>'+Math.round(Math.max(r.probability,1-r.probability)*100)+'%</span><span>'+money(r.openPrice)+'</span><span>'+money(r.closePrice)+'</span><b class="'+(won?'up':scored?'down':'wait')+'">'+result+'</b></div>';
+    return '<div class="history-row"><span>'+new Date(r.roundId).toLocaleString()+'</span><b class="'+(r.prediction==='UP'?'up':r.prediction==='DOWN'?'down':'wait')+'">'+r.prediction+'</b><span>'+Math.round(Math.max(r.probability,1-r.probability)*100)+'%</span><span>'+money(r.openPrice)+'</span><span>'+money(r.closePrice)+'</span><b class="'+(won?'up':scored?'down':'wait')+'">'+result+'</b></div>';
    }).join(''):'<div class="history-empty">No saved rounds found yet. New rounds will appear here as they start.</div>');
  }
 }
-function recordRound(roundId,openPrice,x,p){if(learned.rounds.some(r=>r.roundId===roundId))return;const dir=p>=.5?'UP':'DOWN';const rec={roundId,openPrice,features:x,prediction:dir,probability:p,createdAt:Date.now(),outcome:null};learned.rounds.push(rec);if(learned.rounds.length>500)learned.rounds=learned.rounds.slice(-500);saveLearning();if(cloudReady)syncRoundToCloud(rec)}
+function recordRound(roundId,openPrice,x,p){if(learned.rounds.some(r=>r.roundId===roundId))return;const dir=p>=.60?'UP':p<=.40?'DOWN':'WAIT';const rec={roundId,openPrice,features:x,prediction:dir,probability:p,createdAt:Date.now(),outcome:null};learned.rounds.push(rec);if(learned.rounds.length>500)learned.rounds=learned.rounds.slice(-500);saveLearning();if(cloudReady)syncRoundToCloud(rec)}
 function resolveRounds(completedCandles,currentRoundId,minuteCandles=[]){let changed=false;for(const rec of learned.rounds){if(rec.outcome)continue;const end=rec.roundId+900000;if(Date.now()<end)continue;let candle=completedCandles.find(z=>z.time===rec.roundId);if(!candle){const finalMinute=minuteCandles.find(z=>z.time===end-60000);if(finalMinute)candle=finalMinute}if(!candle)continue;const outcome=candle.close>rec.openPrice?'UP':candle.close<rec.openPrice?'DOWN':'FLAT';rec.outcome=outcome;rec.closePrice=candle.close;rec.resolvedAt=Date.now();if(outcome!=='FLAT'){const y=outcome==='UP'?1:0,p=predictProbability(rec.features),err=y-p;for(let i=0;i<3;i++)learned.weights[i]=Math.max(-1.5,Math.min(1.5,learned.weights[i]+0.08*err*rec.features[i]));learned.bias=Math.max(-0.5,Math.min(0.5,learned.bias+0.04*err));}saveResolvedRound(rec);changed=true}if(changed){saveLearning();renderLearning()}}
 function showRoundForecast(roundId,openPrice,x){
 activeRound=roundId;
@@ -196,9 +198,9 @@ $('roundEntry').textContent=entry;
 $('roundEntry').className='signal '+(entry==='UP'?'up':entry==='DOWN'?'down':'wait');
 $('roundBias').textContent=dir;
 $('roundBias').className='signal '+(dir==='UP'?'up':'down');
-$('roundDetail').textContent='Locked '+new Date(rec.createdAt).toLocaleTimeString()+' · '+Math.round(Math.max(p,1-p)*100)+'% directional confidence · forecast remains unchanged until this round resolves.';
+$('roundDetail').textContent=entry==='WAIT'?'Locked WAIT · model did not meet the 60% directional-confidence threshold at round start. No forced call.':'Locked '+new Date(rec.createdAt).toLocaleTimeString()+' · '+Math.round(Math.max(p,1-p)*100)+'% directional confidence · forecast remains unchanged until this round resolves.';
 $('roundOpen').textContent='$'+Number(openPrice).toLocaleString('en-US',{maximumFractionDigits:2});
-$('roundProb').textContent=Math.round(Math.max(p,1-p)*100)+'% '+dir;
+$('roundProb').textContent=entry==='WAIT'?'No clear edge':Math.round(Math.max(p,1-p)*100)+'% '+dir;
 $('roundLeft').textContent=Math.max(0,Math.ceil((end-now)/60000))+' min';
 $('roundMethod').textContent='Original prediction is fixed for this round. The live forecast below can change as new candles arrive. Experimental estimates, not guarantees.';
 }
@@ -315,12 +317,12 @@ const fast=ema(closes.slice(-35),9),slow=ema(closes.slice(-50),21),rv=rsi(closes
 const q15=c15.slice().reverse(),current15=q15.at(-1),roundId=current15[0]*1000,roundOpen=+current15[3],x=featuresFor(fast,slow,rv,mom);
 resolveRounds(q15.slice(0,-1).map(z=>({time:z[0]*1000,close:+z[4]})),roundId,bars);
 showRoundForecast(roundId,roundOpen,x);
-const liveP=predictProbability(x),liveDir=liveP>=0.5?'UP':'DOWN',liveEntry=liveDir;liveModelProbability=liveP;
-$('liveSignal').textContent=liveEntry;$('liveSignal').className='signal '+(liveEntry==='UP'?'up':liveEntry==='DOWN'?'down':'wait');
-$('liveForecastDetail').textContent='Live estimate: '+Math.round(Math.max(liveP,1-liveP)*100)+'% '+liveDir+' · updated '+new Date().toLocaleTimeString();
+const liveP=predictProbability(x),rawLiveDir=liveP>=.5?'UP':'DOWN';liveModelProbability=liveP;
+const liveEntry=modelDirection;$('liveSignal').textContent=liveEntry;$('liveSignal').className='signal '+(liveEntry==='UP'?'up':liveEntry==='DOWN'?'down':'wait');
+$('liveForecastDetail').textContent=liveEntry==='WAIT'?'No confirmed direction yet · waiting for 3 agreeing updates.':'Confirmed '+liveEntry+' · direction is held until 4 strong opposite updates. '+Math.round(Math.max(liveP,1-liveP)*100)+'% raw model estimate.';
 const score=(fast>slow?1:fast<slow?-1:0)*.5+(rv>55?1:rv<45?-1:0)*.2+(mom>.08?1:mom<-.08?-1:0)*.3;
 const reversalAgainst=(reversalInfo.turning||reversalInfo.earlyTurn)&&((reversalInfo.turning?reversalInfo.side:(reversalInfo.side==='UP'?'DOWN':'UP'))==='UP'&&score<0||(reversalInfo.turning?reversalInfo.side:(reversalInfo.side==='UP'?'DOWN':'UP'))==='DOWN'&&score>0);
-modelDirection=score>=0?'UP':'DOWN';const strength=Math.max(50,Math.round(50+Math.abs(score)*40-(reversalAgainst?15:0)));
+const rawDirection=score>=0?'UP':'DOWN';confirmStableDirection(rawDirection,score);const strength=Math.max(50,Math.round(50+Math.abs(score)*40-(reversalAgainst?15:0)));
 $('price').textContent='$'+Number(t.price).toLocaleString('en-US',{maximumFractionDigits:2});$('source').textContent='Coinbase public feed · '+new Date().toLocaleTimeString();
 $('signal').textContent=modelDirection;$('signal').className='signal '+(modelDirection==='UP'?'up':modelDirection==='DOWN'?'down':'wait');
 $('signalText').textContent=modelDirection==='WAIT'?'Indicators are mixed':modelDirection==='UP'?'Indicators lean upward':'Indicators lean downward';
