@@ -28,7 +28,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
 <div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
 <div class="stat"><span class="label">Win rate</span><b id="accRate">—</b></div>
-</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 50</span><b id="acc50">—</b><small id="acc50n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div></div></div>
+</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 1,000</span><b id="acc1000">—</b><small id="acc1000n" class="label">0 resolved</small></div></div></div>
 <div class="card wide"><div class="label">Signal inputs</div><div class="stats">
 <div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
 <div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
@@ -63,8 +63,8 @@ const data=readAccuracy(),done=data.history||[],decisive=done.filter(x=>x.actual
 $('accResolved').textContent=String(done.length);
 $('accCorrect').textContent=decisive.length?correct+' / '+decisive.length:'—';
 $('accRate').textContent=decisive.length?(100*correct/decisive.length).toFixed(1)+'%':'—';
-[50,100,500].forEach(n=>{const sample=done.slice(-n).filter(x=>x.actual==='UP'||x.actual==='DOWN'),wins=sample.filter(x=>x.correct).length;$('acc'+n).textContent=sample.length?(100*wins/sample.length).toFixed(1)+'%':'—';$('acc'+n+'n').textContent=sample.length+' directional / '+Math.min(done.length,n)+' logged';});
-$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+' · closes '+new Date(data.pending.closeTime).toLocaleTimeString()+'. Stored on this device. '+(pushes?pushes+' flat outcomes excluded from win rate.':''):'Predictions are saved once per contract. Outcomes compare BTC spot price at first capture with the first quote after contract close; flat outcomes are excluded from win rate. This is not official Kalshi settlement verification.';
+[100,500,1000].forEach(n=>{const sample=done.slice(-n).filter(x=>x.actual==='UP'||x.actual==='DOWN'),wins=sample.filter(x=>x.correct).length;$('acc'+n).textContent=sample.length?(100*wins/sample.length).toFixed(1)+'%':'—';$('acc'+n+'n').textContent=sample.length+' directional / '+Math.min(done.length,n)+' logged';});
+$('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+' · closes '+new Date(data.pending.closeTime).toLocaleTimeString()+'. Stored in this browser only. '+(pushes?pushes+' flat outcomes excluded from win rate.':''):'Predictions are saved once per contract on this browser. Outcomes compare BTC spot price at first capture with the first quote after contract close; flat outcomes are excluded from win rate. This is a spot-price proxy, not official Kalshi settlement verification. The dashboard measures performance; it does not automatically retrain or change the strategy.';
 }
 function resolveExpiredPrediction(price,now=Date.now()){
 if(!Number.isFinite(price))return;
@@ -73,7 +73,7 @@ if(!p||now<p.closeTime)return;
 const changePct=(price/p.startPrice-1)*100,actual=changePct>0.01?'UP':changePct< -0.01?'DOWN':'FLAT';
 data.history=data.history||[];
 data.history.push({ticker:p.ticker,signal:p.signal,actual,correct:p.signal===actual&&actual!=='FLAT',entry:p.startPrice,exit:price,changePct,closedAt:now,source:'BTC spot proxy'});
-data.history=data.history.slice(-500);data.pending=null;
+data.history=data.history.slice(-1000);data.pending=null;
 saveAccuracy(data);renderAccuracy();
 }
 function trackMarket(m){
