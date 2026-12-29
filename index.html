@@ -82,38 +82,4 @@ $('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalsh
 $('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
 }catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—'}finally{kalshiBusy=false}}
 renderLearning();updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000);setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
-</script></body></html>+Number(openPrice).toLocaleString('en-US',{maximumFractionDigits:2});$('roundProb').textContent=(Math.round(Math.max(p,1-p)*100))+'% '+dir;$('roundLeft').textContent=Math.max(0,Math.ceil((end-now)/60000))+' min';$('roundMethod').textContent='Independent forecast from Coinbase price/candle features. Kalshi quotes do not enter the model. Historical rounds train local weights.'}
-
-function ema(a,n){const k=2/(n+1);let v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
-function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
-function paint(candles){const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height,p=18,arr=candles.slice(-45),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high)),range=hi-lo||1,step=(w-p*2)/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(w-p,yy);ctx.stroke()}arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.28,top,Math.max(2,step*.56),Math.max(2,bot-top))})}
-async function updateSpot(){if(busy)return;busy=true;try{
-const [t,c,c15]=await Promise.all([
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('1m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('15m candles HTTP '+r.status);return r.json()})
-]);
-if(!Array.isArray(c)||c.length<25||!Array.isArray(c15)||c15.length<20)throw Error('Coinbase returned incomplete candle history');
-const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4]})),closes=bars.map(x=>x.close),cl15=c15.slice().reverse().map(x=>+x[4]);
-const fast=ema(closes.slice(-35),9),slow=ema(closes.slice(-50),21),rv=rsi(closes.slice(-25)),mom=(cl15.at(-1)/cl15.at(-4)-1)*100;
-const score=(fast>slow?1:fast<slow?-1:0)*.5+(rv>55?1:rv<45?-1:0)*.2+(mom>.08?1:mom<-.08?-1:0)*.3;
-modelDirection=score>.18?'UP':score<-.18?'DOWN':'WAIT';const strength=Math.round(50+Math.abs(score)*40);
-$('price').textContent='$'+Number(t.price).toLocaleString('en-US',{maximumFractionDigits:2});$('source').textContent='Coinbase public feed · '+new Date().toLocaleTimeString();
-$('signal').textContent=modelDirection;$('signal').className='signal '+(modelDirection==='UP'?'up':modelDirection==='DOWN'?'down':'wait');
-$('signalText').textContent=modelDirection==='WAIT'?'Indicators are mixed':modelDirection==='UP'?'Indicators lean upward':'Indicators lean downward';
-$('confidence').textContent=strength+' / 90';$('meter').style.width=(strength/90*100)+'%';
-$('emaTrend').textContent=fast>slow?'Bullish':fast<slow?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';paint(bars);
-$('modelLean').textContent=modelDirection;$('updated').textContent='Last refreshed '+new Date().toLocaleTimeString()+' · updates every 5 seconds';
-$('status').textContent='LIVE';$('status').style.color='var(--green)';
-}catch(e){$('status').textContent='SPOT ERROR';$('status').style.color='var(--red)';$('source').textContent=e.message;$('updated').textContent='Spot feed failed · will retry in 5 seconds'}finally{busy=false}}
-async function updateKalshi(){if(kalshiBusy)return;kalshiBusy=true;try{
-const r=await fetch('https://chat.2rm6tzkydh.workers.dev/?series_ticker=KXBTC15M',{cache:'no-store',mode:'cors'});if(!r.ok)throw Error('Relay HTTP '+r.status);const d=await r.json();if(d.error)throw Error(d.error);
-const now=Date.now(),markets=(d.markets||[]).filter(m=>m.close_time&&Date.parse(m.close_time)>now).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));if(!markets.length)throw Error('No open KXBTC15M market returned');
-const m=markets[0],bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN)),ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));kalshiMid=Number.isFinite(bid)&&Number.isFinite(ask)?(bid+ask)/2:Number.isFinite(ask)?ask:bid;
-$('kalshiTitle').textContent=m.title||'BTC 15-minute contract';$('kalshiProb').textContent=Number.isFinite(kalshiMid)?(kalshiMid*100).toFixed(1)+'% YES implied':'Quote unavailable';
-$('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—')+' · Closes '+new Date(m.close_time).toLocaleTimeString();
-$('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN'):'—';
-$('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
-}catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—'}finally{kalshiBusy=false}}
-updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000);
 </script></body></html>
