@@ -22,7 +22,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
 <div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="foot" id="kalshiTicker"></div></div>
-<div class="card wide"><div class="label">Candlestick chart · 1-minute BTC</div><div class="candle-wrap"><canvas id="candleChart" class="candle-chart" width="680" height="220" aria-label="Recent one-minute Bitcoin candlesticks"></canvas></div><div class="candle-legend"><span><i class="dot" style="background:#32d296"></i>Bullish candle</span><span><i class="dot" style="background:#ff687d"></i>Bearish candle</span></div><div class="stats"><div class="stat"><span class="label">Pattern detected</span><b id="candlePattern">—</b></div><div class="stat"><span class="label">Next candle bias</span><b id="candleBias">—</b></div><div class="stat"><span class="label">Pattern strength</span><b id="candleStrength">—</b></div></div><div class="bigsmall" id="candleNote" style="margin-top:12px">Waiting for candle data… Pattern signals are descriptive, not guaranteed predictions.</div></div>
+<div class="card wide"><div class="label">Live candlestick chart · 1-minute BTC</div><div class="candle-wrap"><canvas id="candleChart" class="candle-chart" width="680" height="240" aria-label="Live one-minute Bitcoin candles with three projected candles"></canvas></div><div class="candle-legend"><span><i class="dot" style="background:#32d296"></i>Live bullish</span><span><i class="dot" style="background:#ff687d"></i>Live bearish</span><span><i class="dot" style="background:#8ba8ff"></i>Projected candle</span></div><div class="stats"><div class="stat"><span class="label">Pattern detected</span><b id="candlePattern">—</b></div><div class="stat"><span class="label">Next candle bias</span><b id="candleBias">—</b></div><div class="stat"><span class="label">Pattern strength</span><b id="candleStrength">—</b></div></div><div class="bigsmall" id="candleNote" style="margin-top:12px">Live candles refresh every 5 seconds. Projected candles are estimates, not actual market data.</div></div><div class="card wide"><div class="label">Upcoming candle forecast · 1-minute steps</div><div class="stats"><div class="stat"><span class="label">Next 1m</span><b id="fc1">WAIT</b><small class="label" id="fc1s">Waiting for data</small></div><div class="stat"><span class="label">Next 2m</span><b id="fc2">WAIT</b><small class="label" id="fc2s">Waiting for data</small></div><div class="stat"><span class="label">Next 3m</span><b id="fc3">WAIT</b><small class="label" id="fc3s">Waiting for data</small></div></div><div class="bigsmall" id="forecastNote" style="margin-top:12px">Forecasts update with each live market refresh. Scores are heuristic directional strength, not calibrated probabilities.</div></div>
 <div class="card wide"><div class="label">Multi-timeframe confirmation</div><div class="stats"><div class="stat"><span class="label">1m candle</span><b id="mtf1m">—</b></div><div class="stat"><span class="label">5m trend</span><b id="mtf5m">—</b></div><div class="stat"><span class="label">15m trend</span><b id="mtf15m">—</b></div></div><div class="stats"><div class="stat"><span class="label">15m RSI</span><b id="mtfRsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="mtfMomentum">—</b></div><div class="stat"><span class="label">Agreement</span><b id="mtfAgreement">—</b></div></div><div class="direction neutral" id="mtfConsensus" style="font-size:30px;margin-top:14px">WAIT</div><div class="bigsmall" id="mtfExplanation">Waiting for 1m, 5m and 15m confirmation.</div></div>
 <div class="card wide"><div class="label">Prediction accuracy · local history</div><div class="stats">
 <div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
@@ -77,16 +77,42 @@ saveAccuracy(refreshed);
 renderAccuracy();
 }
 
-function drawCandles(candles){
+function drawCandles(candles,forecast=[]){
 const canvas=$('candleChart');if(!canvas||!candles||candles.length<5)return;
-const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=18,items=candles.slice(-36);
-const min=Math.min(...items.map(c=>c.low)),max=Math.max(...items.map(c=>c.high)),range=max-min||1;
-const y=v=>h-pad-(v-min)/range*(h-pad*2),step=(w-pad*2)/items.length,bodyW=Math.max(4,step*.56);
+const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=22,items=candles.slice(-30),future=forecast.slice(0,3);
+const all=items.concat(future),min=Math.min(...all.map(c=>c.low)),max=Math.max(...all.map(c=>c.high)),range=max-min||1;
+const y=v=>h-pad-(v-min)/range*(h-pad*2),step=(w-pad*2)/all.length,bodyW=Math.max(4,step*.56);
 ctx.clearRect(0,0,w,h);ctx.strokeStyle='#253247';ctx.lineWidth=1;
 for(let i=0;i<4;i++){const yy=pad+i*(h-pad*2)/3;ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(w-pad,yy);ctx.stroke()}
 items.forEach((c,i)=>{const x=pad+i*step+step/2,up=c.close>=c.open,color=up?'#32d296':'#ff687d';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close)),bh=Math.max(2,bottom-top);ctx.fillRect(x-bodyW/2,top,bodyW,bh)});
-ctx.fillStyle='#91a0b7';ctx.font='11px system-ui';ctx.fillText(max.toFixed(0),pad+2,12);ctx.fillText(min.toFixed(0),pad+2,h-4);
+if(future.length){const sep=pad+items.length*step;ctx.save();ctx.strokeStyle='#8ba8ff';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(sep,pad);ctx.lineTo(sep,h-pad);ctx.stroke();ctx.restore();
+future.forEach((c,i)=>{const x=pad+(items.length+i)*step+step/2,color=c.bias==='UP'?'#32d296':c.bias==='DOWN'?'#ff687d':'#8ba8ff';ctx.save();ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.fillStyle='rgba(139,168,255,.16)';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));ctx.strokeRect(x-bodyW/2,top,bodyW,Math.max(2,bottom-top));ctx.restore()});
 }
+ctx.fillStyle='#91a0b7';ctx.font='11px system-ui';ctx.fillText(max.toFixed(0),pad+2,12);ctx.fillText(min.toFixed(0),pad+2,h-4);ctx.fillText('LIVE',pad+4,h-2);if(future.length)ctx.fillText('FORECAST →',pad+(items.length+.2)*step,h-2);
+}
+function buildCandleForecast(candles,closes,score,trend5,trend15,rsi15,mom15){
+const last=candles.at(-1),recent=closes.slice(-12),fast=ema(recent,5),slow=ema(recent,9),micro=fast>slow?1:fast<slow?-1:0;
+const shortMove=(closes.at(-1)/closes.at(-4)-1)*100,shortSign=shortMove>.025?1:shortMove<-.025?-1:0;
+const t5=trend5==='UP'?1:trend5==='DOWN'?-1:0,t15=trend15==='UP'?1:trend15==='DOWN'?-1:0;
+const rsiSign=rsi15>55?1:rsi15<45?-1:0,momSign=mom15>.08?1:mom15<-.08?-1:0;
+const base=Math.max(-1,Math.min(1,score*.55+micro*.22+shortSign*.12+t5*.06+t15*.03+rsiSign*.01+momSign*.01));
+const ranges=candles.slice(-12).map(c=>c.high-c.low),atr=ranges.reduce((a,b)=>a+b,0)/ranges.length||last.close*.0005;
+let open=last.close;
+const out=[];
+for(let i=0;i<3;i++){
+const decay=[1,.72,.48][i],v=base*decay,bias=v>.16?'UP':v<-.16?'DOWN':'WAIT',strength=Math.round(50+Math.abs(v)*38),drift=atr*.42*v;
+const close=open+drift,wick=atr*(.28+.08*(1-Math.abs(v)));
+out.push({open,close,high:Math.max(open,close)+wick,low:Math.min(open,close)-wick,bias,strength});
+open=close;
+}
+return out;
+}
+function renderCandleForecast(forecast){
+forecast.forEach((f,i)=>{const el=$('fc'+(i+1)),small=$('fc'+(i+1)+'s');el.textContent=f.bias;el.style.color=f.bias==='UP'?'var(--green)':f.bias==='DOWN'?'var(--red)':'#f5c76b';small.textContent='Strength '+f.strength+'/88';});
+const up=forecast.filter(x=>x.bias==='UP').length,down=forecast.filter(x=>x.bias==='DOWN').length;
+$('forecastNote').textContent=up>down?'Short-term model lean is upward across the projected steps.':down>up?'Short-term model lean is downward across the projected steps.':'Signals are mixed; WAIT for clearer confirmation. Strength scores are heuristic, not win probabilities.';
+}
+
 function analyzeCandlePattern(candles){
 if(!candles||candles.length<3)return;
 const a=candles.at(-3),b=candles.at(-2),c=candles.at(-1);
@@ -154,7 +180,7 @@ async function update(){if(busy)return;busy=true;try{
 const market=await getMarketData(),closes=market.closes,p=market.price;
 lastPrice=p;
 resolveExpiredPrediction(p);
-drawCandles(market.candles);analyzeCandlePattern(market.candles);
+analyzeCandlePattern(market.candles);
 if(!Number.isFinite(p)||closes.some(x=>!Number.isFinite(x)))throw Error('Market feed returned invalid prices');
 const e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes.slice(-30)),mom=(closes.at(-1)/closes.at(-16)-1)*100;
 const c5=market.closes5m,c15=market.closes15m;
@@ -166,6 +192,7 @@ const candleWeight=patternStrength==='Moderate'?0.25:patternStrength==='Low'?0.1
 const score=(candleBias==='UP'?candleWeight:candleBias==='DOWN'?-candleWeight:0)+(trend5==='UP'?0.30:trend5==='DOWN'?-0.30:0)+(trend15==='UP'?0.25:trend15==='DOWN'?-0.25:0)+(r15>55?0.10:r15<45?-0.10:0)+(m15>0.08?0.10:m15<-.08?-0.10:0);
 const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.20?'UP':score<-.20?'DOWN':'WAIT';
 const agree=[candleBias,trend5,trend15].filter(x=>x===dir).length;
+const forecast=buildCandleForecast(market.candles,closes,score,trend5,trend15,r15,m15);drawCandles(market.candles,forecast);renderCandleForecast(forecast);
 $('mtf1m').textContent=candleBias;$('mtf5m').textContent=trend5;$('mtf15m').textContent=trend15;$('mtfRsi').textContent=r15.toFixed(1);$('mtfMomentum').textContent=(m15>=0?'+':'')+m15.toFixed(3)+'%';$('mtfAgreement').textContent=dir==='WAIT'?'Mixed':agree+'/3';
 $('mtfConsensus').textContent=dir;$('mtfConsensus').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
 $('mtfExplanation').textContent='Combined 1m candle pattern, 5m EMA trend and 15m EMA/RSI/momentum. '+agree+' of 3 directional signals agree. Signal strength is not a win probability.';
