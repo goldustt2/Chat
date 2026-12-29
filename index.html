@@ -21,7 +21,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="card"><div class="label">Bitcoin spot · BTC/USDT</div><div class="price" id="price">—</div><div class="bigsmall" id="change">Loading public market data…</div></div>
 <div class="card"><div class="label">15-minute signal</div><div class="direction neutral" id="signal">WAIT</div><div class="bigsmall" id="signalText">Collecting candle data</div></div>
 <div class="card wide"><div class="label">Estimated directional confidence</div><div class="price" id="confidence">—</div><div class="meter"><span id="meter"></span></div><div class="bigsmall" id="confidenceText">Confidence is a heuristic score, not a calibrated probability.</div></div>
-<div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="foot" id="kalshiTicker"></div></div>
+<div class="card wide"><div class="label">Kalshi · BTC 15-minute contract</div><div class="bigsmall" id="kalshiTitle">Finding the current KXBTC15M market…</div><div class="price" id="kalshiProb">—</div><div class="bigsmall" id="kalshiQuote">Loading public Kalshi market quotes…</div><div class="bigsmall" id="kalshiClose"></div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Kalshi market lean</span><b id="kalshiLean">—</b><small class="label" id="kalshiLeanProb">Waiting for quote</small></div><div class="stat"><span class="label">Technical model</span><b id="kalshiModel">—</b><small class="label">Spot indicators</small></div><div class="stat"><span class="label">Comparison</span><b id="kalshiCompare">—</b><small class="label" id="kalshiCompareNote">Waiting for both signals</small></div></div><div class="bigsmall" id="kalshiTicker"></div></div>
 <div class="card wide"><div class="label">Live candlestick chart · 1-minute BTC</div><div class="candle-wrap"><canvas id="candleChart" class="candle-chart" width="680" height="240" aria-label="Live one-minute Bitcoin candles with three projected candles"></canvas></div><div class="candle-legend"><span><i class="dot" style="background:#32d296"></i>Live bullish</span><span><i class="dot" style="background:#ff687d"></i>Live bearish</span><span><i class="dot" style="background:#8ba8ff"></i>Projected candle</span></div><div class="stats"><div class="stat"><span class="label">Pattern detected</span><b id="candlePattern">—</b></div><div class="stat"><span class="label">Next candle bias</span><b id="candleBias">—</b></div><div class="stat"><span class="label">Pattern strength</span><b id="candleStrength">—</b></div></div><div class="bigsmall" id="candleNote" style="margin-top:12px">Live candles refresh every 5 seconds. Projected candles are estimates, not actual market data.</div></div><div class="card wide"><div class="label">Upcoming candle forecast · 1-minute steps</div><div class="stats"><div class="stat"><span class="label">Next 1m</span><b id="fc1">WAIT</b><small class="label" id="fc1s">Waiting for data</small></div><div class="stat"><span class="label">Next 2m</span><b id="fc2">WAIT</b><small class="label" id="fc2s">Waiting for data</small></div><div class="stat"><span class="label">Next 3m</span><b id="fc3">WAIT</b><small class="label" id="fc3s">Waiting for data</small></div></div><div class="bigsmall" id="forecastNote" style="margin-top:12px">Forecasts update with each live market refresh. Scores are heuristic directional strength, not calibrated probabilities.</div></div>
 <div class="card wide"><div class="label">Multi-timeframe confirmation</div><div class="stats"><div class="stat"><span class="label">1m candle</span><b id="mtf1m">—</b></div><div class="stat"><span class="label">5m trend</span><b id="mtf5m">—</b></div><div class="stat"><span class="label">15m trend</span><b id="mtf15m">—</b></div></div><div class="stats"><div class="stat"><span class="label">15m RSI</span><b id="mtfRsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="mtfMomentum">—</b></div><div class="stat"><span class="label">Agreement</span><b id="mtfAgreement">—</b></div></div><div class="direction neutral" id="mtfConsensus" style="font-size:30px;margin-top:14px">WAIT</div><div class="bigsmall" id="mtfExplanation">Waiting for 1m, 5m and 15m confirmation.</div></div>
 <div class="card wide"><div class="label">Prediction accuracy · local history</div><div class="stats">
@@ -40,8 +40,22 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null,kalshiBusy=false;
+let busy=false,lastPrice=null,kalshiBusy=false,kalshiMid=null,kalshiLast=null;
 const ACC_KEY='btc15m_accuracy_v1';
+function updateKalshiComparison(){
+const model=$('signal').textContent,mid=kalshiMid;
+$('kalshiModel').textContent=model==='UP'||model==='DOWN'?model:'WAIT';
+if(!Number.isFinite(mid))return;
+const lean=mid>=.5?'UP':mid<=.5?'DOWN':'DOWN';
+const leanProb=(lean==='UP'?mid:1-mid)*100;
+$('kalshiLean').textContent=lean;$('kalshiLean').style.color=lean==='UP'?'var(--green)':'var(--red)';
+$('kalshiLeanProb').textContent=leanProb.toFixed(1)+'% implied '+lean;
+const valid=model==='UP'||model==='DOWN';
+const aligned=valid&&model===lean;
+$('kalshiCompare').textContent=!valid?'WAIT':aligned?'ALIGNED':'DISAGREE';
+$('kalshiCompare').style.color=!valid?'#f5c76b':aligned?'var(--green)':'var(--red)';
+$('kalshiCompareNote').textContent=!valid?'Technical model has no directional signal':aligned?'Market and technical model agree':'Market and technical model point opposite ways';
+}
 function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
 function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
 function renderAccuracy(){
@@ -162,9 +176,12 @@ const m=markets[0];
 const bid=Number(m.yes_bid_dollars??(m.yes_bid!=null?m.yes_bid/100:NaN));
 const ask=Number(m.yes_ask_dollars??(m.yes_ask!=null?m.yes_ask/100:NaN));
 const mid=Number.isFinite(bid)&&Number.isFinite(ask)?(bid+ask)/2:Number.isFinite(ask)?ask:Number.isFinite(bid)?bid:NaN;
+const last=Number(m.last_price_dollars??(m.last_price!=null?m.last_price/100:NaN));kalshiMid=mid;kalshiLast=last;
 $('kalshiTitle').textContent=m.title||'BTC 15-minute market';
 $('kalshiProb').textContent=Number.isFinite(mid)?(mid*100).toFixed(1)+'% YES implied':'Quote unavailable';
 $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(1)+'¢':'—')+' · YES ask '+(Number.isFinite(ask)?(ask*100).toFixed(1)+'¢':'—');
+if(Number.isFinite(last))$('kalshiQuote').textContent+=' · last trade '+(last*100).toFixed(1)+'¢';
+updateKalshiComparison();
 $('kalshiClose').textContent='Closes '+new Date(m.close_time).toLocaleTimeString()+' · '+Math.max(0,Math.round((Date.parse(m.close_time)-now)/60000))+' min remaining';
 $('kalshiTicker').textContent='Market: '+m.ticker+' · Cloudflare relay';
 trackMarket(m);
@@ -200,6 +217,7 @@ $('price').textContent='$'+p.toLocaleString('en-US',{maximumFractionDigits:2});
 $('change').textContent='Live spot price · '+market.source+' public market data';
 $('signal').textContent=dir;$('signal').className='direction '+(dir==='UP'?'up':dir==='DOWN'?'down':'neutral');
 $('signalText').textContent=dir==='WAIT'?'Multi-timeframe readings are mixed':dir==='UP'?'Multi-timeframe readings lean upward':'Multi-timeframe readings lean downward';
+updateKalshiComparison();
 $('confidence').textContent=conf+' / 100';$('meter').style.width=conf+'%';
 $('confidenceText').textContent='Signal strength score · not a statistical win probability';
 $('ema').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';
