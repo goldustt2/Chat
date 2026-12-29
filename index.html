@@ -1,15 +1,51 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d16"><title>BTC 15m Signal Desk</title>
 <style>
-:root{color-scheme:dark;--bg:#090d16;--panel:#111827;--muted:#91a0b7;--line:#243044;--green:#32d296;--red:#ff687d;--blue:#72a7ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#1c3152 0,transparent 42%),var(--bg);color:#eef3fb;font:15px system-ui,-apple-system,sans-serif;padding:22px}
-main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.eyebrow,.label{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px}
-h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub,.small,.foot{color:var(--muted)}.sub{margin:0 0 22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:22px;padding:18px;min-width:0}.wide{grid-column:1/-1}.price{font-size:30px;font-weight:700;margin:14px 0}.signal{font-size:36px;font-weight:800;margin:12px 0}.up{color:var(--green)}.down{color:var(--red)}.wait{color:#f5c76b}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}.stat{background:#0b1322;border-radius:14px;padding:12px;min-width:0}.stat b{display:block;font-size:20px;margin:8px 0;overflow-wrap:anywhere}.meter{height:9px;background:#263449;border-radius:99px;overflow:hidden;margin:14px 0}.meter span{display:block;height:100%;width:0;background:var(--blue)}.foot{font-size:12px;line-height:1.5;margin-top:16px}canvas{width:100%;height:220px;display:block}.small{line-height:1.5}.learning-stats{grid-template-columns:repeat(4,1fr)}.history-wrap{margin-top:8px}.history-list{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px}.history-row{display:grid;grid-template-columns:1.35fr .55fr .55fr .65fr .65fr .7fr;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:11px;align-items:center;min-width:560px}.history-list{overflow-x:auto}.history-row:last-child{border-bottom:0}.history-head{position:sticky;top:0;background:#172235;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}.history-empty{padding:12px;color:var(--muted);font-size:12px}@media(max-width:520px){.learning-stats{grid-template-columns:repeat(2,1fr)}body{padding:16px}.grid{gap:9px}.card{padding:14px}.stats{gap:6px}.stat{padding:9px}}
-
-#roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:#f5c76b}
+:root{color-scheme:dark;--bg:#070b12;--panel:#101824;--panel2:#0b121d;--muted:#8190a5;--line:#1d2a3a;--green:#2be0a0;--red:#ff637d;--blue:#6ba8ff;--gold:#f2c66d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#1d3557 0,rgba(17,37,63,.42) 28%,transparent 58%),linear-gradient(180deg,#080e18,#060a11 72%);color:#edf4ff;font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:28px 22px 40px}
+main{max-width:1220px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 2px}
+.eyebrow,.label{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(43,224,160,.28);background:rgba(43,224,160,.08);border-radius:999px;padding:7px 12px;color:var(--green);font-size:10px;font-weight:800;letter-spacing:.1em}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.045em;margin:17px 0 6px;font-weight:850}
+.sub{color:#8e9db2;margin:0 0 24px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"spot spot spot spot signal signal signal signal strength strength strength strength" "forecast forecast forecast forecast forecast forecast forecast learn learn learn learn learn" "chart chart chart chart chart chart chart chart chart chart chart chart" "kalshi kalshi kalshi kalshi kalshi kalshi kalshi engine engine engine engine engine" "reversal reversal reversal reversal divergence divergence divergence divergence advanced advanced advanced advanced";gap:14px}
+.grid>.card:nth-child(1){grid-area:spot}.grid>.card:nth-child(2){grid-area:signal}.grid>.card:nth-child(3){grid-area:strength}.grid>.card:nth-child(4){grid-area:forecast}.grid>.card:nth-child(5){grid-area:learn}.grid>.card:nth-child(6){grid-area:engine}.grid>.card:nth-child(7){grid-area:kalshi}.grid>.card:nth-child(8){grid-area:reversal}.grid>.card:nth-child(9){grid-area:divergence}.grid>.card:nth-child(10){grid-area:advanced}.grid>.card:nth-child(11){grid-area:chart}
+.card{position:relative;overflow:hidden;min-width:0;background:linear-gradient(145deg,rgba(17,27,42,.97),rgba(11,18,29,.98));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 35px rgba(0,0,0,.16)}
+.card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(130deg,rgba(255,255,255,.025),transparent 35%)}
+.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:142px}
+.grid>.card:nth-child(4){background:radial-gradient(ellipse at 90% 0,rgba(48,113,179,.18),transparent 50%),linear-gradient(145deg,#111d2e,#0b1421);border-color:#29415b}
+.grid>.card:nth-child(11){padding:22px 22px 18px}
+.price{font-size:clamp(25px,3vw,36px);font-weight:820;letter-spacing:-.04em;margin:13px 0 5px;font-variant-numeric:tabular-nums}
+.signal{font-size:clamp(28px,3vw,38px);line-height:1.05;font-weight:900;letter-spacing:-.04em;margin:13px 0 7px}
+.up{color:var(--green)}.down{color:var(--red)}.wait{color:var(--gold)}
+.small{color:#8c9bb0;font-size:12px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:15px}
+.stat{min-width:0;background:rgba(5,11,19,.68);border:1px solid rgba(126,151,183,.1);border-radius:12px;padding:12px}
+.stat .label{font-size:9px;letter-spacing:.11em}
+.stat b{display:block;font-size:17px;line-height:1.25;margin:7px 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.meter{height:7px;background:#202d40;border-radius:99px;overflow:hidden;margin:15px 0 9px}
+.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c8eff,#2be0a0);border-radius:99px;box-shadow:0 0 14px rgba(43,224,160,.25)}
+#roundEntry{font-size:clamp(34px,4vw,48px);margin:10px 0}
+#liveSignal{font-size:25px;margin:8px 0}
+#roundDetail{margin:0 0 14px}
+#roundMethod{border-top:1px solid var(--line);padding-top:12px}
+.history-wrap{margin-top:12px}
+.history-list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:rgba(5,11,19,.45)}
+.history-row{display:grid;grid-template-columns:1.35fr .55fr .55fr .65fr .65fr .7fr;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:11px;align-items:center;min-width:560px}
+.history-row:last-child{border-bottom:0}.history-head{position:sticky;top:0;background:#172438;color:#8e9db2;font-size:9px;text-transform:uppercase;letter-spacing:.07em}.history-empty{padding:12px;color:var(--muted);font-size:12px}
+canvas{width:100%;height:300px;display:block;margin:12px 0 4px}
+.foot{color:#718198;font-size:11px;line-height:1.6;margin-top:18px}
+#status{white-space:nowrap}
+@media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "chart chart" "kalshi kalshi" "engine engine" "learn learn" "reversal reversal" "divergence divergence" "advanced advanced";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:245px}.sub{margin-bottom:17px}}
+@media(min-width:761px){.grid>.card:nth-child(5){align-self:stretch}.grid>.card:nth-child(4) .stats{max-width:680px}}
+@media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
+#roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
 </style></head><body><main>
-<div class="top"><div class="eyebrow">Market research · prediction only</div><div class="pill" id="status">STARTING</div></div>
-<h1>BTC 15-Minute Signal Desk</h1><p class="sub">Live Bitcoin market data with a transparent technical signal. No trades, no account connection.</p>
+<div class="top"><div class="eyebrow">BTC AI ENGINE <span style="color:#53677f">/</span> LIVE MARKET INTELLIGENCE</div><div class="pill" id="status">STARTING</div></div>
+<h1>BTC AI ENGINE <span style="color:#6ba8ff">LIVE</span></h1><p class="sub">BTC/USD · 15-minute round · live candle analysis · read-only predictions</p>
 <section class="grid">
 <div class="card"><div class="label">Bitcoin spot · BTC/USD</div><div class="price" id="price">—</div><div class="small" id="source">Connecting to public market feed…</div></div>
 <div class="card"><div class="label">Live technical signal</div><div class="signal wait" id="signal">WAIT</div><div class="small" id="signalText">Collecting candle data</div></div>
