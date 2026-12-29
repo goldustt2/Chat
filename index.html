@@ -119,20 +119,23 @@ $('roundProb').textContent=Math.round(Math.max(p,1-p)*100)+'% '+dir;
 $('roundLeft').textContent=Math.max(0,Math.ceil((end-now)/60000))+' min';
 $('roundMethod').textContent='BID UP at 60%+ UP probability · BID DOWN at 40% or less · otherwise WAIT. Model estimates are experimental, not calibrated or guaranteed.';
 }
-function detectReversal(bars){
+function detectReversal(bars,livePrice){
   const done=bars.slice(0,-1);
-  if(done.length<8)return {side:'WAIT',turning:false,detail:'Waiting for at least 8 completed one-minute candles.'};
+  if(done.length<8)return {side:'WAIT',turning:false,earlyTurn:false,detail:'Waiting for enough completed candles.'};
   const a=done.at(-7).close,b=done.at(-4).close,d=done.at(-1).close;
   const prior=(b/a-1)*100,recent=(d/b-1)*100,minMove=0.025;
   const turning=Math.abs(prior)>=minMove&&Math.abs(recent)>=minMove&&Math.sign(prior)!==Math.sign(recent);
+  const liveMove=d>0&&Number.isFinite(livePrice)?(livePrice/d-1)*100:0;
+  const priorSide=prior>minMove?'UP':prior< -minMove?'DOWN':'FLAT';
+  const earlyTurn=!turning&&priorSide!=='FLAT'&&Math.abs(liveMove)>=0.025&&Math.sign(liveMove)!==Math.sign(prior);
   const side=recent>minMove?'UP':recent< -minMove?'DOWN':'FLAT';
-  return {side,turning,detail:'Previous 3m: '+(prior>=0?'+':'')+prior.toFixed(3)+'% · Latest 3m: '+(recent>=0?'+':'')+recent.toFixed(3)+'%. '+(turning?'Short-term direction has reversed.':'No confirmed 3-minute reversal.')};
+  return {side,turning,earlyTurn,detail:'Earlier trend: '+(prior>=0?'+':'')+prior.toFixed(3)+'% · Recent completed trend: '+(recent>=0?'+':'')+recent.toFixed(3)+'% · Live move from last completed close: '+(liveMove>=0?'+':'')+liveMove.toFixed(3)+'%. '+(turning?'Completed candles confirm a turn.':earlyTurn?'Live price is moving against the earlier trend; possible early reversal.':'No reversal threshold reached yet.')};
 }
 function renderReversal(info){
   const el=$('reversalSignal');
-  el.textContent=info.turning?'REVERSAL DETECTED':info.side==='WAIT'?'COLLECTING DATA':info.side==='FLAT'?'NO CLEAR MOMENTUM':'RECENT MOVE '+info.side;
-  el.className='signal '+(info.turning?'wait':info.side==='UP'?'up':info.side==='DOWN'?'down':'wait');
-  $('reversalDetail').textContent=info.detail+' Uses completed Coinbase 1m candles; it can lag and is not a guarantee.';
+  el.textContent=info.turning?'REVERSAL CONFIRMED':info.earlyTurn?'EARLY TURN WARNING':info.side==='WAIT'?'COLLECTING DATA':info.side==='FLAT'?'NO CLEAR MOMENTUM':'RECENT MOVE '+info.side;
+  el.className='signal '+((info.turning||info.earlyTurn)?'wait':info.side==='UP'?'up':info.side==='DOWN'?'down':'wait');
+  $('reversalDetail').textContent=info.detail+' Checks live Coinbase price every 5 seconds; an early warning can be a false alarm.';
 }
 function renderEarlyDivergence(){
   if(earlyBtcMovePct===null||earlyVolumeRatio===null||earlyKalshiChangePp===null){
@@ -162,7 +165,7 @@ fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=90
 ]);
 if(!Array.isArray(c)||c.length<25||!Array.isArray(c15)||c15.length<20)throw Error('Coinbase returned incomplete candle history');
 const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4],volume:+x[5]})),closes=bars.map(x=>x.close),cl15=c15.slice().reverse().map(x=>+x[4]);
-const reversalInfo=detectReversal(bars);renderReversal(reversalInfo);
+const reversalInfo=detectReversal(bars,Number(t.price));renderReversal(reversalInfo);
 const lastMinute=bars.at(-1),previousMinute=bars.at(-2),recentVolumes=bars.slice(-21,-1).map(z=>z.volume).filter(Number.isFinite),averageVolume=recentVolumes.reduce((a,b)=>a+b,0)/(recentVolumes.length||1);
 earlyBtcMovePct=previousMinute&&previousMinute.close?((lastMinute.close/previousMinute.close)-1)*100:0;
 earlyVolumeRatio=averageVolume>0?lastMinute.volume/averageVolume:0;
@@ -176,7 +179,7 @@ $('roundEntry').textContent=liveEntry;
 $('roundEntry').className='signal '+(liveEntry==='BID UP'?'up':liveEntry==='BID DOWN'?'down':'wait');
 $('liveForecastDetail').textContent='Live estimate: '+Math.round(Math.max(liveP,1-liveP)*100)+'% '+liveDir+' · updated '+new Date().toLocaleTimeString();
 const score=(fast>slow?1:fast<slow?-1:0)*.5+(rv>55?1:rv<45?-1:0)*.2+(mom>.08?1:mom<-.08?-1:0)*.3;
-const reversalAgainst=reversalInfo.turning&&((reversalInfo.side==='UP'&&score<0)||(reversalInfo.side==='DOWN'&&score>0));
+const reversalAgainst=(reversalInfo.turning||reversalInfo.earlyTurn)&&((reversalInfo.turning?reversalInfo.side:(reversalInfo.side==='UP'?'DOWN':'UP'))==='UP'&&score<0||(reversalInfo.turning?reversalInfo.side:(reversalInfo.side==='UP'?'DOWN':'UP'))==='DOWN'&&score>0);
 modelDirection=score>.18?'UP':score<-.18?'DOWN':'WAIT';const strength=Math.max(50,Math.round(50+Math.abs(score)*40-(reversalAgainst?15:0)));
 $('price').textContent='$'+Number(t.price).toLocaleString('en-US',{maximumFractionDigits:2});$('source').textContent='Coinbase public feed · '+new Date().toLocaleTimeString();
 $('signal').textContent=modelDirection;$('signal').className='signal '+(modelDirection==='UP'?'up':modelDirection==='DOWN'?'down':'wait');
