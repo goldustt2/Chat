@@ -28,7 +28,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 <div class="stat"><span class="label">Resolved</span><b id="accResolved">0</b></div>
 <div class="stat"><span class="label">Correct</span><b id="accCorrect">—</b></div>
 <div class="stat"><span class="label">Win rate</span><b id="accRate">—</b></div>
-</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 1,000</span><b id="acc1000">—</b><small id="acc1000n" class="label">0 resolved</small></div></div></div>
+</div><div class="bigsmall" id="accDetail" style="margin-top:12px">Waiting for the next contract snapshot. Results are saved on this device.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Adaptive learning</span><b id="learnCount">0</b><small class="label">Trained outcomes</small></div><div class="stat"><span class="label">Learning status</span><b id="learnStatus">Collecting</b><small class="label" id="learnNote">Needs new resolved predictions</small></div><div class="stat"><span class="label">Model version</span><b>Online v1</b><small class="label">Browser-local</small></div></div><div class="stats" style="margin-top:12px"><div class="stat"><span class="label">Last 100</span><b id="acc100">—</b><small id="acc100n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 500</span><b id="acc500">—</b><small id="acc500n" class="label">0 resolved</small></div><div class="stat"><span class="label">Last 1,000</span><b id="acc1000">—</b><small id="acc1000n" class="label">0 resolved</small></div></div></div>
 <div class="card wide"><div class="label">Signal inputs</div><div class="stats">
 <div class="stat"><span class="label">EMA 9 vs 21</span><b id="ema">—</b></div>
 <div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div>
@@ -40,7 +40,7 @@ h1{font-size:clamp(26px,6vw,38px);margin:10px 0 4px}.sub{color:var(--muted);marg
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let busy=false,lastPrice=null,kalshiBusy=false,kalshiMid=null,kalshiLast=null;
+let busy=false,lastPrice=null,kalshiBusy=false,kalshiMid=null,kalshiLast=null,currentFeatures=null;
 const ACC_KEY='btc15m_accuracy_v1';
 function updateKalshiComparison(){
 const model=$('signal').textContent,mid=kalshiMid;
@@ -56,7 +56,9 @@ $('kalshiCompare').textContent=!valid||lean==='MIXED'?'WAIT':aligned?'ALIGNED':'
 $('kalshiCompare').style.color=!valid||lean==='MIXED'?'#f5c76b':aligned?'var(--green)':'var(--red)';
 $('kalshiCompareNote').textContent=!valid?'Technical model has no directional signal':lean==='MIXED'?'Kalshi odds are near even':aligned?'Market and technical model agree':'Market and technical model point opposite ways';
 }
-function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[]}')}catch(e){return {pending:null,history:[]}}}
+function readAccuracy(){try{return JSON.parse(localStorage.getItem(ACC_KEY)||'{"pending":null,"history":[],"weights":[0.25,0.30,0.25,0.10,0.10],"trained":0}')}catch(e){return {pending:null,history:[],weights:[0.25,0.30,0.25,0.10,0.10],trained:0}}}
+function getModelWeights(){const d=readAccuracy();return Array.isArray(d.weights)&&d.weights.length===5?d.weights:[0.25,0.30,0.25,0.10,0.10];}
+function trainAdaptiveModel(data,p,actual){if(!p.features||!Array.isArray(p.features)||p.features.length!==5||actual==='FLAT')return;const w=getModelWeights(),x=p.features,y=actual==='UP'?1:0,z=Math.max(-6,Math.min(6,4*w.reduce((a,v,i)=>a+v*x[i],0))),pred=1/(1+Math.exp(-z)),lr=0.06;data.weights=w.map((v,i)=>Math.max(-0.6,Math.min(0.6,v+lr*(y-pred)*4*x[i])));data.trained=(data.trained||0)+1;}
 function saveAccuracy(data){try{localStorage.setItem(ACC_KEY,JSON.stringify(data))}catch(e){}}
 function renderAccuracy(){
 const data=readAccuracy(),done=data.history||[],decisive=done.filter(x=>x.actual==='UP'||x.actual==='DOWN'),correct=decisive.filter(x=>x.correct).length,pushes=done.filter(x=>x.actual==='FLAT').length;
@@ -65,6 +67,7 @@ $('accCorrect').textContent=decisive.length?correct+' / '+decisive.length:'—';
 $('accRate').textContent=decisive.length?(100*correct/decisive.length).toFixed(1)+'%':'—';
 [100,500,1000].forEach(n=>{const sample=done.slice(-n).filter(x=>x.actual==='UP'||x.actual==='DOWN'),wins=sample.filter(x=>x.correct).length;$('acc'+n).textContent=sample.length?(100*wins/sample.length).toFixed(1)+'%':'—';$('acc'+n+'n').textContent=sample.length+' directional / '+Math.min(done.length,n)+' logged';});
 $('accDetail').textContent=data.pending?'Tracking '+data.pending.signal+' for '+data.pending.ticker+' · closes '+new Date(data.pending.closeTime).toLocaleTimeString()+'. Stored in this browser only. '+(pushes?pushes+' flat outcomes excluded from win rate.':''):'Predictions are saved once per contract on this browser. Outcomes compare BTC spot price at first capture with the first quote after contract close; flat outcomes are excluded from win rate. This is a spot-price proxy, not official Kalshi settlement verification. The dashboard measures performance; it does not automatically retrain or change the strategy.';
+$('learnCount').textContent=String(data.trained||0);$('learnStatus').textContent=(data.trained||0)>=30?'Adapting':'Collecting';$('learnNote').textContent=(data.trained||0)+' new labeled outcomes; early learning is noisy';
 }
 function resolveExpiredPrediction(price,now=Date.now()){
 if(!Number.isFinite(price))return;
@@ -73,6 +76,7 @@ if(!p||now<p.closeTime)return;
 const changePct=(price/p.startPrice-1)*100,actual=changePct>0.01?'UP':changePct< -0.01?'DOWN':'FLAT';
 data.history=data.history||[];
 data.history.push({ticker:p.ticker,signal:p.signal,actual,correct:p.signal===actual&&actual!=='FLAT',entry:p.startPrice,exit:price,changePct,closedAt:now,source:'BTC spot proxy'});
+trainAdaptiveModel(data,p,actual);
 data.history=data.history.slice(-1000);data.pending=null;
 saveAccuracy(data);renderAccuracy();
 }
@@ -84,7 +88,7 @@ const refreshed=readAccuracy();
 if(!refreshed.pending&&close>now){
 const signal=$('signal').textContent;
 if(signal==='UP'||signal==='DOWN'){
-refreshed.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,recordedAt:now};
+refreshed.pending={ticker:m.ticker,signal,startPrice:lastPrice,closeTime:close,recordedAt:now,features:currentFeatures?currentFeatures.slice():null};
 saveAccuracy(refreshed);
 }
 }
@@ -208,7 +212,7 @@ const e5fast=ema(c5.slice(-40),9),e5slow=ema(c5.slice(-60),21),e15fast=ema(c15.s
 const trend5=e5fast>e5slow?'UP':e5fast<e5slow?'DOWN':'WAIT',trend15=e15fast>e15slow?'UP':e15fast<e15slow?'DOWN':'WAIT';
 const candleBias=$('candleBias').textContent,patternStrength=$('candleStrength').textContent;
 const candleWeight=patternStrength==='Moderate'?0.25:patternStrength==='Low'?0.10:0;
-const score=(candleBias==='UP'?candleWeight:candleBias==='DOWN'?-candleWeight:0)+(trend5==='UP'?0.30:trend5==='DOWN'?-0.30:0)+(trend15==='UP'?0.25:trend15==='DOWN'?-0.25:0)+(r15>55?0.10:r15<45?-0.10:0)+(m15>0.08?0.10:m15<-.08?-0.10:0);
+const features=[candleBias==='UP'?1:candleBias==='DOWN'?-1:0,trend5==='UP'?1:trend5==='DOWN'?-1:0,trend15==='UP'?1:trend15==='DOWN'?-1:0,r15>55?1:r15<45?-1:0,m15>0.08?1:m15<-.08?-1:0];currentFeatures=features;const weights=getModelWeights();const score=features.reduce((sum,v,i)=>sum+v*weights[i],0);
 const conf=Math.round(50+Math.min(42,Math.abs(score)*42));const dir=score>0.20?'UP':score<-.20?'DOWN':'WAIT';
 const agree=[candleBias,trend5,trend15].filter(x=>x===dir).length;
 const forecast=buildCandleForecast(market.candles,closes,score,trend5,trend15,r15,m15);drawCandles(market.candles,forecast);renderCandleForecast(forecast);
