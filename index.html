@@ -224,11 +224,12 @@ function paint(candles,direction='WAIT',probability=.5){
  }
  ctx.restore();
 }
+async function fetchWithTimeout(url,options={},timeoutMs=12000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}}
 async function updateSpot(){if(busy)return;busy=true;try{
 const [t,c,c15]=await Promise.all([
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('1m candles HTTP '+r.status);return r.json()}),
-fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('15m candles HTTP '+r.status);return r.json()})
+fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Ticker HTTP '+r.status);return r.json()}),
+fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('1m candles HTTP '+r.status);return r.json()}),
+fetchWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('15m candles HTTP '+r.status);return r.json()})
 ]);
 if(!Array.isArray(c)||c.length<25||!Array.isArray(c15)||c15.length<20)throw Error('Coinbase returned incomplete candle history');
 const bars=c.slice().reverse().map(x=>({time:x[0]*1000,low:+x[1],high:+x[2],open:+x[3],close:+x[4],volume:+x[5]}));
