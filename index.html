@@ -254,5 +254,11 @@ $('kalshiQuote').textContent='YES bid '+(Number.isFinite(bid)?(bid*100).toFixed(
 $('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN'):'—';
 $('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
 }catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—'}finally{kalshiBusy=false}}
-renderLearning();initializeCloud().then(()=>{updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000)}).catch(e=>{$('learnStatus').textContent='Supabase connection failed: '+e.message+' · local browser learning is still available';updateSpot();updateKalshi();setInterval(updateSpot,5000);setInterval(updateKalshi,15000)});setInterval(updateCloudEngineResults,60000);setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
+renderLearning();
+// Start live market polling immediately; never wait for Supabase login/network setup.
+updateSpot();updateKalshi();
+setInterval(updateSpot,5000);
+setInterval(updateKalshi,15000);
+setInterval(updateCloudEngineResults,60000);
+initializeCloud().catch(e=>{$('learnStatus').textContent='Supabase connection failed: '+e.message+' · live Coinbase chart updates continue independently';});setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
 </script></body></html>
