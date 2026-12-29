@@ -70,7 +70,7 @@ canvas{width:100%;height:300px;display:block;margin:12px 0 4px}
 const SUPABASE_URL='https://gbgfjtvfpvusdslbiptp.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_U2e1CkwbkF3ksLtdI0tANg_jZbXJdu1';
 let cloud=null,cloudUser=null,cloudReady=false;
-async function initializeCloud(){
+async function initializeCloudOnce(){
   if(!window.supabase?.createClient) throw Error('Supabase library did not load');
   cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
   // Load the independent Cloudflare engine table before legacy user-history auth.
@@ -105,6 +105,14 @@ async function initializeCloud(){
   await updateCloudEngineResults();
 }
 
+let cloudInitializing=false;
+async function initializeCloud(){
+  if(cloudReady||cloudInitializing)return;
+  cloudInitializing=true;
+  try{await initializeCloudOnce()}
+  finally{cloudInitializing=false}
+}
+
 async function updateCloudEngineResults(){
   if(!cloud){$('engineStatus').textContent='Waiting for Supabase connection.';return}
   try{
@@ -135,14 +143,19 @@ async function updateCloudEngineResults(){
 }
 
 async function syncRoundToCloud(rec){
-  if(!cloudReady||!cloudUser||!rec)return;
+  if(!cloudReady||!cloudUser||!rec||rec.cloudSyncing)return;
   const resolved=rec.outcome==='UP'||rec.outcome==='DOWN'||rec.outcome==='FLAT';
   if(rec.cloudSaved&&(!resolved||rec.cloudResolvedSaved))return;
-  const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:resolved?rec.closePrice:null,actual_direction:resolved?rec.outcome:null,is_correct:resolved?rec.prediction===rec.outcome:null,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:resolved?(rec.resolvedAt?new Date(rec.resolvedAt).toISOString():new Date().toISOString()):null};
-  const {error}=await cloud.from('btc_round_results').upsert(payload,{onConflict:'round_id'});
-  if(error){$('learnStatus').textContent='Cloud sync pending: '+error.message+' · will retry on the next update';return}
-  rec.cloudSaved=true;if(resolved)rec.cloudResolvedSaved=true;saveLearning();
-  $('learnStatus').textContent=resolved?'Completed round saved to cloud history.':'Current round prediction backed up to cloud.';
+  rec.cloudSyncing=true;
+  try{
+    const payload={round_id:String(rec.roundId),prediction:rec.prediction,confidence:rec.probability,open_price:rec.openPrice,close_price:resolved?rec.closePrice:null,actual_direction:resolved?rec.outcome:null,is_correct:resolved?rec.prediction===rec.outcome:null,features:rec.features,predicted_at:new Date(rec.createdAt).toISOString(),resolved_at:resolved?(rec.resolvedAt?new Date(rec.resolvedAt).toISOString():new Date().toISOString()):null};
+    const {error}=await cloud.from('btc_round_results').upsert(payload,{onConflict:'round_id'});
+    if(error)throw error;
+    rec.cloudSaved=true;if(resolved)rec.cloudResolvedSaved=true;saveLearning();
+    $('learnStatus').textContent=resolved?'Cloud backup saved · completed round stored safely.':'Cloud backup saved · current round prediction stored.';
+  }catch(e){
+    $('learnStatus').textContent='Cloud save will retry automatically: '+(e?.message||String(e));
+  }finally{rec.cloudSyncing=false}
 }
 async function saveResolvedRound(rec){return syncRoundToCloud(rec)}
 const $=id=>document.getElementById(id);
@@ -351,5 +364,7 @@ setInterval(updateSpot,5000);
 setInterval(updateKalshi,15000);
 setInterval(updateCloudEngineResults,60000);
 setInterval(()=>{if(cloudReady)for(const rec of learned.rounds)if(!rec.cloudSaved||(rec.outcome&&!rec.cloudResolvedSaved))syncRoundToCloud(rec)},60000);
+// Retry cloud initialization after temporary network, CDN, or auth failures.
+setInterval(()=>{if(!cloudReady)initializeCloud().catch(e=>{$('learnStatus').textContent='Cloud reconnecting: '+(e?.message||String(e))+' · local predictions remain available.'})},30000);
 const cloudScript=document.createElement('script');cloudScript.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';cloudScript.async=true;cloudScript.onload=()=>initializeCloud().catch(e=>{$('learnStatus').textContent='Supabase connection failed: '+e.message+' · live Coinbase chart updates continue independently';});cloudScript.onerror=()=>{$('learnStatus').textContent='Supabase library unavailable · live Coinbase chart updates continue independently';};document.head.appendChild(cloudScript);setInterval(()=>{if(activeRound!==null){const left=Math.max(0,Math.ceil((activeRound+900000-Date.now())/60000));$('roundLeft').textContent=left+' min'}},1000);
 </script></body></html>
