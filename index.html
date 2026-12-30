@@ -63,7 +63,8 @@ canvas{width:100%;height:190px;display:block;margin:12px 0 4px}
  .grid>.card:nth-child(7){grid-area:kalshi!important}
  .grid>.card:nth-child(11){grid-area:chart!important;grid-column:1/-1!important;width:100%!important}
  .grid>.card:nth-child(12){grid-area:whale!important;grid-column:1/-1!important;width:100%!important}
- .grid>.card:nth-child(11) canvas#chart{width:100%!important;height:155px!important}
+ .grid>.card:nth-child(11){padding-left:8px!important;padding-right:8px!important}
+ .grid>.card:nth-child(11) canvas#chart{width:calc(100% + 10px)!important;margin-left:-5px!important;height:155px!important}
 }
 </style></head><body><main>
 <div class="top"><div class="eyebrow">BTC AI ENGINE <span style="color:#53677f">/</span> LIVE MARKET INTELLIGENCE</div><div class="pill" id="status">STARTING</div></div>
@@ -300,7 +301,7 @@ function renderAdvanced(bars,closes,livePrice){
 function paint(candles,direction='WAIT',probability=.5){
  const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(155,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=22,arr=candles.slice(-16);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
- const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=Math.max(80,plotWidth*.22),candleRight=plotRight-futureWidth;
+ const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=Math.max(48,plotWidth*.10),candleRight=plotRight-futureWidth;
  const candleWidth=candleRight-p,step=candleWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
  for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
