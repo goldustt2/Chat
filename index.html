@@ -306,7 +306,7 @@ function paint(candles,direction='WAIT',probability=.5){
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
  for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
  // Candles occupy the left portion; the remaining portion shows the live projected move.
- arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.42,top,Math.max(3,step*.84),Math.max(2,bot-top))});
+ arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.27,top,Math.max(2,step*.54),Math.max(2,bot-top))});
  ctx.save();
  if(last&&direction!=='WAIT'){
   const x0=candleRight-step*.35,x1=plotRight-12,y0=y(last.close);
