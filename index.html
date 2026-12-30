@@ -301,7 +301,7 @@ function renderAdvanced(bars,closes,livePrice){
 function paint(candles,direction='WAIT',probability=.5){
  const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(155,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=8,arr=candles.slice(-20);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
- const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=plotWidth*.24,candleRight=plotRight-futureWidth;
+ const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=plotWidth*.10,candleRight=plotRight-futureWidth;
  const candleWidth=candleRight-p,step=candleWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
  for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
