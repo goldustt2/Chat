@@ -29,7 +29,7 @@ function mat(color,em=0){return new THREE.MeshStandardMaterial({color,roughness:
 function addBox(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 for(let i=0;i<18;i++){
  const side=i%2?1:-1,z=-(i*12+14),g=new THREE.Group(),w=10,d=9,h=7.2+Math.random()*1.2;
- const palette=[0x55a9c7,0x7e83d6,0x4cae91,0xd99b70,0x9b78c9,0xd4b66f],wall=mat(palette[i%palette.length]),trim=mat(0xf2e7d5),dark=mat(0x34465d),glass=new THREE.MeshStandardMaterial({color:0x9ce7f5,metalness:.25,roughness:.18,emissive:0x236b83,emissiveIntensity:.45);
+ const palette=[0x55a9c7,0x7e83d6,0x4cae91,0xd99b70,0x9b78c9,0xd4b66f],wall=mat(palette[i%palette.length]),trim=mat(0xf2e7d5),dark=mat(0x34465d),glass=new THREE.MeshStandardMaterial({color:0x9ce7f5,metalness:.25,roughness:.18,emissive:0x236b83,emissiveIntensity:.45});
  const front=side===1?-1:1,th=.28;
  // Separate wall sections leave a genuine, broad entrance instead of a solid green slab.
  addBox(g,w,h,d*.16,wall,0,h/2,-d*.42);
