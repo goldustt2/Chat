@@ -28,41 +28,34 @@ const buildings=[],enemies=[],crystals=[];
 function mat(color,em=0){return new THREE.MeshStandardMaterial({color,roughness:.68,metalness:.12,emissive:em,emissiveIntensity:.45})}
 function addBox(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 for(let i=0;i<18;i++){
- const side=i%2?1:-1,z=-(i*12+14),g=new THREE.Group(),w=10+Math.random()*2,d=9,h=7.2+Math.random()*1.2;
- const palette=[0x55a9c7,0x7e83d6,0x4cae91,0xd99b70,0x9b78c9,0xd4b66f],wall=mat(palette[i%palette.length]),trim=mat(0xf2e7d5),dark=mat(0x34465d),glass=new THREE.MeshStandardMaterial({color:0x9ce7f5,metalness:.25,roughness:.18,emissive:0x236b83,emissiveIntensity:.45});
- const doorSide=side===1?-1:1;
- // Rectangular, two-storey shell with a real street-facing entrance gap.
- addBox(g,w,h,d,wall,0,h/2,0);
- // Carve a broad front opening visually with a dark inset vestibule and a door frame.
- const frontX=doorSide*(w/2+.035);
- addBox(g,1.5,h*.52,.12,dark,frontX,h*.26,0);
- addBox(g,.22,h*.78,.35,trim,frontX,h*.39,-1.15);
- addBox(g,.22,h*.78,.35,trim,frontX,h*.39,1.15);
- addBox(g,2.5,.24,.35,trim,frontX,h*.78,0);
- // Front windows, side windows and upper-floor window frames.
- for(const zz of [-3.1,3.1]){addBox(g,.16,1.65,1.55,trim,frontX,h*.68,zz);addBox(g,.1,1.35,1.25,glass,frontX+(doorSide*.09),h*.68,zz)}
- for(const xx of [-2.8,2.8]){addBox(g,1.45,1.5,.14,trim,xx,h*.7,-d/2-.04);addBox(g,1.2,1.25,.08,glass,xx,h*.7,-d/2-.13)}
- // Strong horizontal floor band and visible upper-level balcony.
- addBox(g,w+.35,.28,d+.35,trim,0,h*.52,0);
- addBox(g,w*.78,.16,1.2,dark,0,h*.57,doorSide*(d/2+.55));
- for(let x=-3.7;x<=3.71;x+=.9)addBox(g,.09,.8,.09,trim,x,h*.57,doorSide*(d/2+1.08));
- addBox(g,w*.8,.12,.12,trim,0,h*.57,doorSide*(d/2+1.08));
- // Flat interior floor, ceiling lights, partitions and stair-like steps.
- addBox(g,w-.35,.18,d-.35,mat(0xe4d9bd),0,.22,0);
- addBox(g,w-.35,.16,d-.35,mat(0xeee5d5),0,h*.51,0);
- addBox(g,.16,2.7,d*.55,trim,-w*.22,1.55,0);
- for(let k=0;k<5;k++)addBox(g,1.15,.22,.42,trim,-w*.3+k*.13,.35+k*.28,-1.7+k*.42);
- const light=new THREE.PointLight(0xffe4a3,5,13);light.position.set(0,h*.42,0);g.add(light);
- // Pitched roof with contrasting fascia and a compact roof ridge.
+ const side=i%2?1:-1,z=-(i*12+14),g=new THREE.Group(),w=10,d=9,h=7.2+Math.random()*1.2;
+ const palette=[0x55a9c7,0x7e83d6,0x4cae91,0xd99b70,0x9b78c9,0xd4b66f],wall=mat(palette[i%palette.length]),trim=mat(0xf2e7d5),dark=mat(0x34465d),glass=new THREE.MeshStandardMaterial({color:0x9ce7f5,metalness:.25,roughness:.18,emissive:0x236b83,emissiveIntensity:.45);
+ const front=side===1?-1:1,th=.28;
+ // Separate wall sections leave a genuine, broad entrance instead of a solid green slab.
+ addBox(g,w,h,d*.16,wall,0,h/2,-d*.42);
+ addBox(g,w,h,d*.16,wall,0,h/2,d*.42);
+ addBox(g,w*.34,h,d*.16,wall,-w*.33,h/2,0);
+ addBox(g,w*.34,h,d*.16,wall,w*.33,h/2,0);
+ // Front facade with doorway gap, window bays and upper trim.
+ for(const zz of [-3.2,3.2]){addBox(g,1.7,h,.22,wall,front*(w/2),h/2,zz);addBox(g,.16,1.8,1.45,trim,front*(w/2+.08),h*.68,zz);addBox(g,.08,1.5,1.2,glass,front*(w/2+.18),h*.68,zz)}
+ addBox(g,w,.22,d,trim,0,h,0);addBox(g,w+.45,.24,d+.45,dark,0,.22,0);
+ // Interior ground and a simple furnished second level.
+ addBox(g,w-.5,.16,d-.5,mat(0xe4d9bd),0,.32,0);
+ addBox(g,w-.5,.14,d-.5,mat(0xeee5d5),0,h*.52,0);
+ addBox(g,.16,2.5,d*.52,trim,-w*.22,1.55,0);
+ for(let k=0;k<5;k++)addBox(g,1.1,.2,.42,trim,-w*.3+k*.13,.45+k*.25,-1.7+k*.42);
+ // Door frame and two open panels beside the entrance.
+ addBox(g,.2,h*.8,.24,trim,front*(w/2+.08),h*.4,-1.25);
+ addBox(g,.2,h*.8,.24,trim,front*(w/2+.08),h*.4,1.25);
+ addBox(g,.16,h*.7,.9,mat(0x49b7cf),front*(w/2+.6),h*.35,-1.7);
+ addBox(g,.16,h*.7,.9,mat(0xeab45e),front*(w/2+.6),h*.35,1.7);
+ // Pitched roof and balcony detail.
  const roofMat=mat(i%2?0x344f78:0x8b5367);
- const roofL=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.28,d+1.1),roofMat);roofL.position.set(-w*.23,h+.85,0);roofL.rotation.z=-.48;roofL.castShadow=true;g.add(roofL);
- const roofR=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.28,d+1.1),roofMat);roofR.position.set(w*.23,h+.85,0);roofR.rotation.z=.48;roofR.castShadow=true;g.add(roofR);
- addBox(g,.22,.25,d+1.15,trim,0,h+1.18,0);
- // Exterior trim, corner posts and a readable illuminated entry.
- for(const x of [-w/2,w/2])for(const zz of [-d/2,d/2])addBox(g,.24,h,.24,trim,x,h/2,zz);
- const sign=addBox(g,1.8,.55,.12,mat(0x1b344d,0x123b55),frontX+doorSide*.1,h*.91,0);
- const signGlow=new THREE.PointLight(0x5de8ff,2.2,5);signGlow.position.set(frontX+doorSide*.3,h*.95,0);g.add(signGlow);
- g.position.set(side*(14+Math.random()*2),0,z);g.userData={walkIn:true,style:"fortnite-inspired-house"};world.add(g);buildings.push(g);
+ const rl=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.28,d+1),roofMat);rl.position.set(-w*.23,h+.85,0);rl.rotation.z=-.48;g.add(rl);
+ const rr=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.28,d+1),roofMat);rr.position.set(w*.23,h+.85,0);rr.rotation.z=.48;g.add(rr);
+ addBox(g,.22,.25,d+1.1,trim,0,h+1.18,0);
+ const light=new THREE.PointLight(0xffe4a3,3.2,12);light.position.set(0,h*.4,0);g.add(light);
+ g.position.set(side*(14+Math.random()*2),0,z);g.userData={walkIn:true};world.add(g);buildings.push(g);
 }
 for(let i=0;i<18;i++){const a=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x0891b2,emissiveIntensity:2,metalness:.4,roughness:.2}));a.position.set((Math.random()-.5)*18,.9+Math.random()*2,-5-Math.random()*85);a.userData.baseY=a.position.y;world.add(a);crystals.push(a)}
 function makeEnemy(x,z){const e=new THREE.Group();const hide=new THREE.MeshStandardMaterial({color:0x6b5bd6,roughness:.82,metalness:.12});const hide2=new THREE.MeshStandardMaterial({color:0x28b8a5,roughness:.9});const biolume=new THREE.MeshStandardMaterial({color:0xffdf58,emissive:0xff8a00,emissiveIntensity:1.4});function limb(g,m,p,rot){const o=new THREE.Mesh(g,m);o.position.set(...p);if(rot)o.rotation.set(...rot);o.castShadow=true;e.add(o);return o}limb(new THREE.SphereGeometry(.66,18,14),hide,[0,1.18,0]);limb(new THREE.SphereGeometry(.42,16,12),hide2,[0,1.62,.38]);limb(new THREE.SphereGeometry(.2,12,10),biolume,[0,1.68,.72]);for(let s of [-1,1]){limb(new THREE.SphereGeometry(.11,10,8),biolume,[s*.22,1.78,.68]);const arm=limb(new THREE.CapsuleGeometry(.13,.9,4,8),hide2,[s*.7,1.08,.1],[0,0,s*.95]);limb(new THREE.ConeGeometry(.14,.48,7),hide,[s*1.03,.58,.12],[0,0,s*.35]);const leg=limb(new THREE.CapsuleGeometry(.17,.65,4,8),hide,[s*.34,.42,-.05],[0,0,s*.25]);}for(let k=0;k<4;k++){const a=k*Math.PI/2;const feeler=limb(new THREE.CapsuleGeometry(.055,.8,3,6),hide2,[Math.cos(a)*.5,1.55,Math.sin(a)*.5],[Math.sin(a)*.85,0,-Math.cos(a)*.85]);feeler.userData.phase=k}const glow=new THREE.PointLight(0xffb52e,2.8,5);glow.position.set(0,1.8,.8);e.add(glow);e.position.set(x,0,z);e.userData={hp:3,phase:Math.random()*5};world.add(e);enemies.push(e)}
@@ -78,7 +71,9 @@ wreckedCar(-4.2,-24,.12);wreckedCar(4.1,-57,-.18);wreckedCar(-3.8,-91,.28);
 for(let z=-14;z>-115;z-=22){for(const side of [-1,1]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,5,8),new THREE.MeshStandardMaterial({color:0x334155,metalness:.7}));pole.position.set(side*7.6,2.5,z);world.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.08),pole.material);arm.position.set(side*7.2,4.85,z);world.add(arm);const lamp=new THREE.PointLight(realm?0xff55cf:0x55cfff,4,13);lamp.position.set(side*6.8,4.7,z);world.add(lamp)}}
 
 // Open-world landscape: broad rolling terrain, distant mountains, alien trees and glowing flora.
-const terrainGeo=new THREE.PlaneGeometry(500,500,72,72);terrainGeo.rotateX(-Math.PI/2);const pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);let h=Math.sin(x*.014)*3.5+Math.cos(z*.017)*4.2+Math.sin((x+z)*.025)*2.2+Math.cos(x*.006-z*.009)*7;const roadCut=Math.max(0,1-Math.abs(x)/8);h*=1-roadCut*.92;pos.setY(i,h)}terrainGeo.computeVertexNormals();const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x69b95e,roughness:1,metalness:0}));terrain.receiveShadow=true;terrain.position.y=-.18;world.add(terrain);
+// Flat, continuous green ground prevents the landscape from turning into oversized floating sheets.
+const groundMat=new THREE.MeshStandardMaterial({color:0x579b4c,roughness:1,metalness:0});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.24;ground.receiveShadow=true;world.add(ground);
 const mountainMat=new THREE.MeshStandardMaterial({color:0x668cae,roughness:1}),ridgeMat=new THREE.MeshStandardMaterial({color:0x91b7d2,roughness:1});for(let i=0;i<38;i++){const a=i/38*Math.PI*2,r=260+Math.random()*100,h=45+Math.random()*100,rad=25+Math.random()*48;const m=new THREE.Mesh(new THREE.ConeGeometry(rad,h,6),i%3?mountainMat:ridgeMat);m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=Math.random()*2;world.add(m)}
 // Low, natural grass replaces the oversized alien plants.
 const grassMat=new THREE.MeshStandardMaterial({color:0x4b9b45,roughness:1});
