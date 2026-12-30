@@ -301,7 +301,7 @@ function renderAdvanced(bars,closes,livePrice){
 function paint(candles,direction='WAIT',probability=.5){
  const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(155,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=8,arr=candles.slice(-20);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
- const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=plotWidth*.10,candleRight=plotRight-futureWidth;
+ const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=plotWidth*.28,candleRight=plotRight-futureWidth;
  const candleWidth=candleRight-p,step=candleWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
  for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
@@ -319,8 +319,8 @@ function paint(candles,direction='WAIT',probability=.5){
   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
   const angle=Math.atan2(y1-y0,x1-x0),head=11;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-head*Math.cos(angle-.55),y1-head*Math.sin(angle-.55));ctx.lineTo(x1-head*Math.cos(angle+.55),y1-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
-  ctx.font='bold 14px system-ui';ctx.fillText(direction, candleRight+7, Math.max(p+14,Math.min(h-p-20,y1-10)));
-  ctx.font='bold 12px system-ui';ctx.fillText(Math.round(probability*100)+'%',candleRight+7,Math.max(p+28,Math.min(h-p-5,y1+8)));
+  ctx.font='bold 14px system-ui';ctx.fillText(direction, candleRight+6, p+18);
+  ctx.font='bold 12px system-ui';ctx.fillText(Math.round(probability*100)+'%',candleRight+6,p+34);
  }else{
   ctx.fillStyle='#f5c76b';ctx.font='bold 13px system-ui';ctx.fillText('WAIT',candleRight+8,h/2);
  }
