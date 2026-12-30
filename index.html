@@ -50,6 +50,18 @@ canvas{width:100%;height:340px;display:block;margin:12px 0 4px}
 .grid>.card:has(canvas#chart){grid-column:1 / -1 !important;grid-area:auto !important;width:100% !important;}
 .grid>.card:has(canvas#chart) canvas#chart{width:100% !important;height:150px !important;}
 @media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
+.guide{margin:0 0 16px;border:1px solid #29415b;border-radius:14px;background:rgba(16,29,46,.82);padding:12px 14px;color:#c7d4e5}
+.guide summary{cursor:pointer;color:#dceaff;font-weight:750;list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary:after{content:"＋";float:right;color:var(--blue)}
+.guide[open] summary:after{content:"−"}
+.guide p{margin:10px 0 0;color:#9eafc5;font-size:12px}
+.guide b{color:#edf4ff}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.action-btn{border:1px solid #35506d;background:#13243a;color:#dceaff;border-radius:10px;padding:9px 13px;font:700 12px system-ui;cursor:pointer}
+.action-btn:active{transform:scale(.98)}
+.grid.show-extra>.card:nth-child(6),.grid.show-extra>.card:nth-child(8),.grid.show-extra>.card:nth-child(9),.grid.show-extra>.card:nth-child(10){display:block;grid-area:auto}
+.grid.show-extra{grid-auto-flow:row}
 #roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
 
 /* Final mobile layout override: chart gets its own full-width landscape row. */
@@ -69,6 +81,13 @@ canvas{width:100%;height:340px;display:block;margin:12px 0 4px}
 </style></head><body><main>
 <div class="top"><div class="eyebrow">BTC AI ENGINE <span style="color:#53677f">/</span> LIVE MARKET INTELLIGENCE</div><div class="pill" id="status">STARTING</div></div>
 <h1>BTC AI ENGINE <span style="color:#6ba8ff">LIVE</span></h1><p class="sub">BTC/USD · 15-minute round · live candle analysis · read-only predictions</p>
+<details class="guide">
+ <summary>Quick guide · how to read your predictions</summary>
+ <p><b>UP</b> means the live model currently leans higher; <b>DOWN</b> means it leans lower; <b>WAIT</b> means there is no confirmed direction. Green candles closed above their open; red candles closed below.</p>
+ <p><b>Locked round prediction</b> is the call saved at the start of the 15-minute round. <b>Live forecast</b> can change as new prices arrive. The chart arrow is a visual projection, not a guaranteed price path.</p>
+ <p><b>AI estimate</b> is experimental and not yet a proven, calibrated probability. Kalshi quotes show market pricing, not certainty. This dashboard is read-only and does not place trades.</p>
+</details>
+<div class="action-row"><button class="action-btn" id="moreAnalysisBtn" type="button" aria-expanded="false">＋ Show more analysis</button><button class="action-btn" id="explainBtn" type="button">How to use this page</button></div>
 <section class="grid">
 <div class="card"><div class="label">Bitcoin spot · BTC/USD</div><div class="price" id="price">—</div><div class="small" id="source">Connecting to public market feed…</div></div>
 <div class="card"><div class="label">Live technical signal</div><div class="signal wait" id="signal">WAIT</div><div class="small" id="signalText">Collecting candle data</div></div>
@@ -80,7 +99,7 @@ canvas{width:100%;height:340px;display:block;margin:12px 0 4px}
 <div class="card wide"><div class="label">Reversal watch · completed 1m candles</div><div class="signal wait" id="reversalSignal">COLLECTING DATA</div><div class="small" id="reversalDetail">Checking recent completed candles for a turn against the preceding move.</div></div>
 <div class="card wide"><div class="label">Early divergence · BTC vs Kalshi</div><div class="stats"><div class="stat"><span class="label">BTC 1m move</span><b id="earlyBtcMove">—</b></div><div class="stat"><span class="label">Volume vs avg</span><b id="earlyVolume">—</b></div><div class="stat"><span class="label">Kalshi YES change</span><b id="earlyKalshiMove">—</b></div></div><div class="signal wait" id="earlyDivergence">COLLECTING DATA</div><div class="small" id="earlyStatus">Comparing short-term BTC movement with changes in Kalshi's YES quote. This is an early-warning indicator, not a guaranteed prediction.</div></div>
 <div class="card wide"><div class="label">Advanced chart analysis · live confluence</div><div class="stats"><div class="stat"><span class="label">MACD</span><b id="macdState">—</b></div><div class="stat"><span class="label">Volume pressure</span><b id="volumeState">—</b></div><div class="stat"><span class="label">Volatility</span><b id="volatilityState">—</b></div></div><div class="stats"><div class="stat"><span class="label">Support zone</span><b id="supportLevel">—</b></div><div class="stat"><span class="label">Resistance zone</span><b id="resistanceLevel">—</b></div><div class="stat"><span class="label">Candle pattern</span><b id="candlePattern">—</b></div></div><div class="small" id="advancedSummary" style="margin-top:12px">Analyzing momentum, volume, volatility, nearby price levels, and candle structure.</div></div>
-<div class="card wide"><div class="label">Live 1-minute BTC candles · refreshes every 5 seconds</div><canvas id="chart" width="680" height="220"></canvas><div class="stats"><div class="stat"><span class="label">EMA trend</span><b id="emaTrend">—</b></div><div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div></div></div>
+<div class="card wide"><div class="label">Live 1-minute BTC candles · refreshes every 5 seconds</div><div class="small">Candles show recent price movement. The shaded area and arrow show the model’s current directional projection.</div><canvas id="chart" width="680" height="220"></canvas><div class="stats"><div class="stat"><span class="label">EMA trend</span><b id="emaTrend">—</b></div><div class="stat"><span class="label">RSI 14</span><b id="rsi">—</b></div><div class="stat"><span class="label">15m momentum</span><b id="momentum">—</b></div></div></div>
 <div class="card wide"><div class="label">Whale & smart-money activity · public aggregate flow</div><div class="signal wait" id="flowBias">COLLECTING DATA</div><div class="small" id="flowSummary">Reading public Kalshi trades and current order-book depth. Individual trader identities are not exposed by this feed.</div><div class="stats"><div class="stat"><span class="label">YES taker volume · 5m</span><b id="flowYes">—</b></div><div class="stat"><span class="label">NO taker volume · 5m</span><b id="flowNo">—</b></div><div class="stat"><span class="label">Large prints · 5m</span><b id="flowLarge">—</b></div></div><div class="stats"><div class="stat"><span class="label">YES bid depth</span><b id="flowYesDepth">—</b></div><div class="stat"><span class="label">NO bid depth</span><b id="flowNoDepth">—</b></div><div class="stat"><span class="label">Order-book tilt</span><b id="flowBookTilt">—</b></div></div><div class="small" id="flowCaveat" style="margin-top:12px">Flow is anonymous aggregate activity, not verified profitable-trader tracking. It is a research feature, not a standalone trade signal.</div></div></section><p class="foot" id="updated">Waiting for first update…</p>
 <p class="foot">Data: Coinbase public BTC/USD spot candles and Kalshi public market quotes via a read-only relay. Spot refreshes every 5 seconds; Kalshi every 15 seconds. No account connection, orders, or trades. Market quotes are not a forecast.</p>
 </main>
@@ -402,7 +421,18 @@ $('kalshiLean').textContent=Number.isFinite(kalshiMid)?(kalshiMid>.55?'UP':kalsh
 $('comparison').textContent=!Number.isFinite(kalshiMid)?'WAIT':modelDirection==='WAIT'?'WAIT':((kalshiMid>.55?'UP':kalshiMid<.45?'DOWN':'EVEN')===modelDirection?'AGREE':'DISAGREE');
 $('aiUpProb').textContent=(liveModelProbability*100).toFixed(1)+'%';$('kalshiYesProb').textContent=(kalshiMid*100).toFixed(1)+'%';const gap=(liveModelProbability-kalshiMid)*100;$('probGap').textContent=(gap>=0?'+':'')+gap.toFixed(1)+' pp';$('gapMeaning').textContent=Math.abs(gap)>=10?'Meaningful disagreement: AI is '+(gap>0?'more bullish':'less bullish')+' than Kalshi by '+Math.abs(gap).toFixed(1)+' percentage points.':'AI and Kalshi probabilities are relatively close right now. This comparison is informational, not a trade signal.';
 }catch(e){$('kalshiTitle').textContent='Kalshi quotes unavailable';$('kalshiProb').textContent='—';$('kalshiQuote').textContent=e.message+' · retrying in 15 seconds';$('kalshiLean').textContent='—';$('comparison').textContent='—';$('aiUpProb').textContent=(liveModelProbability*100).toFixed(1)+'%';$('kalshiYesProb').textContent='—';$('probGap').textContent='—';$('gapMeaning').textContent='Waiting for Kalshi public quotes.'}finally{kalshiBusy=false}}
-renderLearning();
+const dashboardGrid=document.querySelector('.grid');
+const moreAnalysisBtn=$('moreAnalysisBtn');
+moreAnalysisBtn?.addEventListener('click',()=>{
+ const expanded=dashboardGrid.classList.toggle('show-extra');
+ moreAnalysisBtn.textContent=expanded?'− Hide extra analysis':'＋ Show more analysis';
+ moreAnalysisBtn.setAttribute('aria-expanded',String(expanded));
+});
+$('explainBtn')?.addEventListener('click',()=>{
+ const guide=document.querySelector('.guide');
+ guide.open=!guide.open;
+ guide.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
 // Start live market polling immediately; never wait for Supabase login/network setup.
 updateSpot();updateKalshi();updateFlow();
 setInterval(updateSpot,5000);
