@@ -45,6 +45,10 @@ canvas{width:100%;height:190px;display:block;margin:12px 0 4px}
 .history-wrap{display:none}
 @media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "kalshi kalshi" "whale whale" "learn learn" "chart chart";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:190px}.sub{margin-bottom:17px}}
 @media(min-width:761px){.grid>.card:nth-child(5){align-self:stretch}.grid>.card:nth-child(4) .stats{max-width:680px}}
+
+/* Explicitly span the entire dashboard width for the landscape chart. */
+.grid>.card:has(canvas#chart){grid-column:1 / -1 !important;grid-area:auto !important;width:100% !important;}
+.grid>.card:has(canvas#chart) canvas#chart{width:100% !important;height:150px !important;}
 @media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
 #roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
 </style></head><body><main>
