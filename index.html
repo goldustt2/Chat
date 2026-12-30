@@ -359,7 +359,7 @@ $('price').textContent='$'+Number(t.price).toLocaleString('en-US',{maximumFracti
 $('signal').textContent=modelDirection;$('signal').className='signal '+(modelDirection==='UP'?'up':modelDirection==='DOWN'?'down':'wait');
 $('signalText').textContent=modelDirection==='WAIT'?'Indicators are mixed':modelDirection==='UP'?'Indicators lean upward':'Indicators lean downward';
 $('confidence').textContent=strength+' / 90';$('meter').style.width=(strength/90*100)+'%';
-$('emaTrend').textContent=fast>slow?'Bullish':fast<slow?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';paint(bars,liveEntry,Math.max(liveP,1-liveP));
+$('emaTrend').textContent=fast>slow?'Bullish':fast<slow?'Bearish':'Flat';$('rsi').textContent=rv.toFixed(1);$('momentum').textContent=(mom>=0?'+':'')+mom.toFixed(3)+'%';paint(bars,rawLiveDir,Math.max(liveP,1-liveP));
 $('modelLean').textContent=modelDirection;$('updated').textContent='Last refreshed '+new Date().toLocaleTimeString()+' · updates every 5 seconds';
 $('status').textContent='LIVE';$('status').style.color='var(--green)';
 }catch(e){$('status').textContent='SPOT ERROR';$('status').style.color='var(--red)';$('source').textContent=e.message;$('updated').textContent='Spot feed failed · will retry in 5 seconds'}finally{busy=false}}
