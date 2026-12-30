@@ -76,16 +76,16 @@ const groundMat=new THREE.MeshStandardMaterial({color:0x579b4c,roughness:1,metal
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.24;ground.receiveShadow=true;world.add(ground);
 const mountainMat=new THREE.MeshStandardMaterial({color:0x668cae,roughness:1}),ridgeMat=new THREE.MeshStandardMaterial({color:0x91b7d2,roughness:1});for(let i=0;i<38;i++){const a=i/38*Math.PI*2,r=260+Math.random()*100,h=45+Math.random()*100,rad=25+Math.random()*48;const m=new THREE.Mesh(new THREE.ConeGeometry(rad,h,6),i%3?mountainMat:ridgeMat);m.position.set(Math.cos(a)*r,h/2-2,Math.sin(a)*r);m.rotation.y=Math.random()*2;world.add(m)}
 // A connected city street grid: main boulevard, side avenues, cross streets, curbs and lane markings.
-const asphalt=new THREE.MeshStandardMaterial({color:0x343d47,roughness:.94});
-const sidewalk=new THREE.MeshStandardMaterial({color:0xb8c0c2,roughness:1});
-const lanePaint=new THREE.MeshStandardMaterial({color:0xe9e3c9,roughness:1});
-const curbMat=new THREE.MeshStandardMaterial({color:0xd2d7d4,roughness:1});
-function street(w,d,x,z){const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);r.rotation.x=-Math.PI/2;r.position.set(x,-.16,z);r.receiveShadow=true;world.add(r)}
-function pavement(w,d,x,z){const p=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),sidewalk);p.position.set(x,-.02,z);world.add(p)}
+const cityAsphalt=new THREE.MeshStandardMaterial({color:0x343d47,roughness:.94});
+const citySidewalk=new THREE.MeshStandardMaterial({color:0xb8c0c2,roughness:1});
+const cityLanePaint=new THREE.MeshStandardMaterial({color:0xe9e3c9,roughness:1});
+const cityCurbMat=new THREE.MeshStandardMaterial({color:0xd2d7d4,roughness:1});
+function street(w,d,x,z){const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),cityAsphalt);r.rotation.x=-Math.PI/2;r.position.set(x,-.16,z);r.receiveShadow=true;world.add(r)}
+function pavement(w,d,x,z){const p=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),citySidewalk);p.position.set(x,-.02,z);world.add(p)}
 street(15,300,0,-105);pavement(2.5,300,-8.8,-105);pavement(2.5,300,8.8,-105);
 street(9,300,-43,-105);street(9,300,43,-105);
 for(const z of [-28,-62,-96,-130]){street(112,10,0,z);pavement(112,1.6,0,z-5.8);pavement(112,1.6,0,z+5.8);
- for(let x=-48;x<=48;x+=5.5){const dash=new THREE.Mesh(new THREE.BoxGeometry(2.8,.035,.16),lanePaint);dash.position.set(x,-.06,z);world.add(dash)}
+ for(let x=-48;x<=48;x+=5.5){const dash=new THREE.Mesh(new THREE.BoxGeometry(2.8,.035,.16),cityLanePaint);dash.position.set(x,-.06,z);world.add(dash)}
  // zebra crossings on the main boulevard
  for(let k=-3;k<=3;k++){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.62,.04,4.8),lanePaint);stripe.position.set(k*1.25,-.055,z-8.1);world.add(stripe)}
 }
