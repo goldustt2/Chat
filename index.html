@@ -36,14 +36,14 @@ h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.045em;margin
 .history-list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:rgba(5,11,19,.45)}
 .history-row{display:grid;grid-template-columns:1.35fr .55fr .55fr .65fr .65fr .7fr;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:11px;align-items:center;min-width:560px}
 .history-row:last-child{border-bottom:0}.history-head{position:sticky;top:0;background:#172438;color:#8e9db2;font-size:9px;text-transform:uppercase;letter-spacing:.07em}.history-empty{padding:12px;color:var(--muted);font-size:12px}
-canvas{width:100%;height:340px;display:block;margin:12px 0 4px}
+canvas{width:100%;height:380px;display:block;margin:12px 0 4px}
 .foot{color:#718198;font-size:11px;line-height:1.6;margin-top:18px}
 #status{white-space:nowrap}
 /* Clean trading view: keep only the core live signals visible. */
 .grid{grid-template-areas:"spot spot spot signal signal signal strength strength strength strength strength strength" "forecast forecast forecast forecast forecast forecast forecast forecast learn learn learn learn" "chart chart chart chart chart chart chart chart chart chart chart chart" "kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi kalshi" "whale whale whale whale whale whale whale whale whale whale whale whale"}
 .grid>.card:nth-child(6),.grid>.card:nth-child(8),.grid>.card:nth-child(9),.grid>.card:nth-child(10){display:none}
 .history-wrap{display:none}
-@media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "chart chart" "kalshi kalshi" "whale whale" "learn learn";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:300px}.sub{margin-bottom:17px}}
+@media(max-width:760px){body{padding:17px 12px 30px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "chart chart" "kalshi kalshi" "whale whale" "learn learn";gap:10px}.card{padding:15px;border-radius:15px}.grid>.card:nth-child(1),.grid>.card:nth-child(2),.grid>.card:nth-child(3){min-height:unset}.grid>.card:nth-child(4){padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:15px}canvas{height:360px}.sub{margin-bottom:17px}}
 @media(min-width:761px){.grid>.card:nth-child(5){align-self:stretch}.grid>.card:nth-child(4) .stats{max-width:680px}}
 @media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
 #roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
@@ -280,14 +280,14 @@ function renderAdvanced(bars,closes,livePrice){
  $('advancedSummary').textContent='MACD '+macdSide+' · volume '+volSide+' · '+volState+' volatility · price '+(livePrice>high?'above recent range':livePrice<low?'below recent range':'inside recent range')+'. Levels and candle patterns are descriptive signals, not standalone forecasts.';
 }
 function paint(candles,direction='WAIT',probability=.5){
- const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(260,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=22,arr=candles.slice(-32);
+ const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(260,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=22,arr=candles.slice(-16);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
  const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=Math.max(80,plotWidth*.22),candleRight=plotRight-futureWidth;
  const candleWidth=candleRight-p,step=candleWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263449';
  for(let j=0;j<4;j++){const yy=p+j*(h-2*p)/3;ctx.beginPath();ctx.moveTo(p,yy);ctx.lineTo(plotRight,yy);ctx.stroke()}
  // Candles occupy the left portion; the remaining portion shows the live projected move.
- arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.3,top,Math.max(2,step*.6),Math.max(2,bot-top))});
+ arr.forEach((c,i)=>{const x=p+i*step+step/2,col=c.close>=c.open?'#32d296':'#ff687d';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();const top=y(Math.max(c.open,c.close)),bot=y(Math.min(c.open,c.close));ctx.fillRect(x-step*.42,top,Math.max(3,step*.84),Math.max(2,bot-top))});
  ctx.save();
  if(last&&direction!=='WAIT'){
   const x0=candleRight-step*.35,x1=plotRight-12,y0=y(last.close);
