@@ -6,6 +6,24 @@
 </style></head><body><div id="ui"><div class="top"><div><div class="brand">WORLD SHIFT</div><div class="realm" id="realm">THE FRACTURE</div></div><div class="stats"><div>RIFT ENERGY <b id="energy">100</b>%</div><div class="bar"><i id="energybar"></i></div><div>SHARDS <b id="shards">0</b>　LEVEL <b id="level">1</b></div></div></div><button id="settingsBtn">⚙ SETTINGS</button><div id="hint">A WORLD BETWEEN WORLDS</div><div id="settingsPanel"><div class="settingsCard"><h2>CAMERA SETTINGS</h2><p>Choose how you explore the world.</p><button class="camChoice selected" id="firstChoice">FIRST PERSON</button><button class="camChoice" id="thirdChoice">THIRD PERSON</button><button id="closeSettings">DONE</button></div></div><div id="toast"></div><div class="controls"><div class="pad" id="pad"><div class="stick"></div><div class="nub" id="nub"></div></div><div class="actions"><button class="action" id="attack">RIFT<br>PULSE</button><button class="action shift" id="shift">SHIFT<br>REALM</button></div></div></div>
 <div id="start"><div class="panel"><div class="eyebrow">A DIMENSION-SHIFTING ADVENTURE</div><h1>WORLD<br><span>SHIFT</span></h1><p>The city is broken. Reality is unstable.<br>Cross the fracture, gather rift shards, and survive what lives between dimensions.</p><button class="startbtn" id="play">ENTER THE RIFT</button><p class="small">MOVE • PULSE • SHIFT REALITY<br>BEST EXPERIENCED IN LANDSCAPE</p></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+(function(){
+  function report(message){
+    var box=document.getElementById('launchError');
+    if(!box){box=document.createElement('div');box.id='launchError';box.style.cssText='position:fixed;z-index:20;left:12px;right:12px;bottom:12px;padding:14px;border-radius:12px;background:#7f1d1d;color:white;font:13px/1.45 system-ui;white-space:pre-wrap;max-height:35vh;overflow:auto';document.body.appendChild(box)}
+    box.textContent='WORLD SHIFT COULD NOT START: '+message;
+  }
+  window.addEventListener('error',function(e){report(e.message||('Resource failed: '+(e.target&&e.target.src)||'Unknown browser error'))},true);
+  window.addEventListener('unhandledrejection',function(e){report(e.reason&&e.reason.message||String(e.reason||'Module loading failed'))});
+  var button=document.getElementById('play');
+  if(button)button.addEventListener('click',function(){
+    setTimeout(function(){
+      var start=document.getElementById('start');
+      if(start&&getComputedStyle(start).display!=='none')report('The game script did not finish initializing. Check that Safari can load the Three.js files from cdn.jsdelivr.net and threejs.org.');
+    },1200);
+  });
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
