@@ -51,6 +51,20 @@ canvas{width:100%;height:190px;display:block;margin:12px 0 4px}
 .grid>.card:has(canvas#chart) canvas#chart{width:100% !important;height:150px !important;}
 @media(max-width:390px){.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.label{font-size:9px}}
 #roundBias{font-size:32px}#roundBias.up{color:var(--green)}#roundBias.down{color:var(--red)}#roundBias.wait{color:var(--gold)}
+
+/* Final mobile layout override: chart gets its own full-width landscape row. */
+@media(max-width:760px){
+ .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"spot spot" "signal signal" "strength strength" "forecast forecast" "kalshi kalshi" "whale whale" "learn learn" "chart chart"!important}
+ .grid>.card:nth-child(1){grid-area:spot!important}
+ .grid>.card:nth-child(2){grid-area:signal!important}
+ .grid>.card:nth-child(3){grid-area:strength!important}
+ .grid>.card:nth-child(4){grid-area:forecast!important}
+ .grid>.card:nth-child(5){grid-area:learn!important}
+ .grid>.card:nth-child(7){grid-area:kalshi!important}
+ .grid>.card:nth-child(11){grid-area:chart!important;grid-column:1/-1!important;width:100%!important}
+ .grid>.card:nth-child(12){grid-area:whale!important;grid-column:1/-1!important;width:100%!important}
+ .grid>.card:nth-child(11) canvas#chart{width:100%!important;height:155px!important}
+}
 </style></head><body><main>
 <div class="top"><div class="eyebrow">BTC AI ENGINE <span style="color:#53677f">/</span> LIVE MARKET INTELLIGENCE</div><div class="pill" id="status">STARTING</div></div>
 <h1>BTC AI ENGINE <span style="color:#6ba8ff">LIVE</span></h1><p class="sub">BTC/USD · 15-minute round · live candle analysis · read-only predictions</p>
@@ -284,7 +298,7 @@ function renderAdvanced(bars,closes,livePrice){
  $('advancedSummary').textContent='MACD '+macdSide+' · volume '+volSide+' · '+volState+' volatility · price '+(livePrice>high?'above recent range':livePrice<low?'below recent range':'inside recent range')+'. Levels and candle patterns are descriptive signals, not standalone forecasts.';
 }
 function paint(candles,direction='WAIT',probability=.5){
- const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(260,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=22,arr=candles.slice(-16);
+ const cv=$('chart'),rect=cv.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(320,Math.round(rect.width)),h=Math.max(155,Math.round(rect.height));if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const p=22,arr=candles.slice(-16);
  const last=arr.at(-1),lo=Math.min(...arr.map(x=>x.low)),hi=Math.max(...arr.map(x=>x.high));
  const range=hi-lo||1,plotRight=w-p,plotWidth=plotRight-p,futureWidth=Math.max(80,plotWidth*.22),candleRight=plotRight-futureWidth;
  const candleWidth=candleRight-p,step=candleWidth/arr.length,y=v=>h-p-(v-lo)/range*(h-p*2);
